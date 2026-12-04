@@ -12,6 +12,51 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-explicit-any": "error",
     },
   },
+  {
+    // D-016, D-025: Sentry sits behind src/server/monitoring (server code)
+    // and src/lib/monitoring (the browser loader and the shared settings and
+    // scrubber), so every report is scrubbed and a vendor change touches
+    // those two folders only.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/server/monitoring/**", "src/lib/monitoring/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@sentry/*"],
+              message:
+                "Report errors with reportError from @/server/monitoring (D-025).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // The browser's monitoring entry point runs on every page; server code
+    // must never reach the client bundle through it.
+    files: ["src/instrumentation-client.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@sentry/*"],
+              message:
+                "Load the SDK lazily through @/lib/monitoring/browser-sdk (D-025).",
+            },
+            {
+              group: ["@/server/*", "./server/*", "server-only"],
+              message: "Browser code never imports src/server.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   globalIgnores([
     // Default ignores of eslint-config-next, restated because this list replaces them.
     ".next/**",

@@ -50,6 +50,7 @@ A pull request that breaks a Lighthouse budget fails. Lighthouse CI measures the
 - Every page a pull request adds or changes loads with zero Content Security Policy violations; add it to `tests/e2e/security-headers.spec.ts`.
 - Every hot-path query uses an index. No N+1 queries. Every list is paginated. Queries over 200 ms are logged.
 - No third-party scripts on checkout except Stripe.
+- Error monitoring costs every page about 1 KB gzipped until something breaks: `src/instrumentation-client.ts` downloads the Sentry SDK only on a page's first uncaught error, and sends reports to the same-origin `/api/monitoring` tunnel, so `connect-src` stays `'self'` (D-025). It reads nothing that changes with each deploy, such as the release, so the chunk every page loads stays cached. Client code never imports `@sentry/*`; lint enforces it. The CI Lighthouse build has a DSN, as production does, so the budgets measure monitoring switched on.
 
 ## SEO rules
 

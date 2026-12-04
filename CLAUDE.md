@@ -26,7 +26,7 @@ What to build next is in `docs/TASKS.md`, the ordered build list with dependenci
 
 ## Stack (fixed)
 
-Why each choice was made is in `docs/DECISIONS.md`. Every vendor sits behind one small interface in `src/server/` (D-016), so swapping it touches one folder.
+Why each choice was made is in `docs/DECISIONS.md`. Every vendor sits behind one small interface in `src/server/` (D-016), so swapping it touches one folder. Sentry is the one exception (D-025): it also runs in the browser and in the build, so it spans `src/server/monitoring`, the browser-safe `src/lib/monitoring`, the two instrumentation files and `next.config.ts`, and lint keeps `@sentry/*` imports inside the two monitoring folders.
 
 | Area | Choice |
 | --- | --- |
@@ -80,6 +80,8 @@ npx --yes --ignore-scripts --min-release-age=3 --package renovate@45.6.6 renovat
 ```
 src/
   proxy.ts         Next.js 16 proxy (formerly middleware): the per-request CSP nonce, locale routing and session refresh only
+  instrumentation.ts         starts server error monitoring and reports request errors through src/server/monitoring
+  instrumentation-client.ts  browser error monitoring: loads Sentry only on the first uncaught error; never imports src/server
   app/
     [locale]/      every page lives under the locale segment (next-intl)
       (public)/    home, search, d/[department], l/[slug], s/[seller]
@@ -93,6 +95,8 @@ src/
       webhooks/    stripe and other inbound webhooks
       v1/          public API: license check, listings, webhooks out
       internal/    signed callbacks from scan workers; not public
+      monitoring/  same-origin tunnel that forwards browser error reports to our Sentry project only (D-025)
+      e2e/         test-only handlers (`route.e2e.ts`), built only for the local end-to-end build, never on Vercel
     .well-known/   RFC 8615 files such as security.txt; no locale segment
     dev/           development-only pages (`page.dev.tsx`), such as the /dev/ui token gallery; no locale segment, left out of production builds
   components/
@@ -100,8 +104,9 @@ src/
     features/      composed components per area (listing-card, risk-badge, ...)
   emails/          React Email templates
   server/          server-only; never import from client components. One folder per concern:
-                   auth, db, payments, scan, jobs, storage, email, ratelimit, analytics, sandbox, flags, security
-  lib/             pure shared helpers: money, dates, slugs, design-token parsing and contrast
+                   auth, db, payments, scan, jobs, storage, email, ratelimit, analytics, sandbox, flags, security, monitoring
+  lib/             pure shared helpers: money, dates, slugs, design-token parsing and contrast,
+                   monitoring/ (browser-safe, not pure: shared Sentry settings and the scrubber, the build settings, and the SDK entry of the lazily loaded browser chunk)
   schemas/         zod schemas shared by forms and API
   i18n/            messages/en.json (+ more languages later)
   styles/          globals.css (Tailwind and every design token) and fonts.ts (the two self-hosted fonts)
@@ -146,7 +151,7 @@ Settled choices are in `docs/DECISIONS.md`; the ones marked **Confirm** get the 
 - Categories come from the `categories` table, never hard-coded.
 - Background jobs are idempotent and retried with backoff; after 5 failed attempts they go to a dead-letter queue and alert.
 - Feature flags live in a `feature_flags` table and are read through `src/server/flags`. New risky features ship behind a flag.
-- Errors shown to users are plain and safe; details go to Sentry.
+- Errors shown to users are plain and safe; details go to Sentry. Server code reports caught errors with `reportError` from `src/server/monitoring` (with at most the internal user id), never by importing `@sentry/nextjs`; every report passes the scrubber in `src/lib/monitoring/scrub.ts` (D-025).
 
 ## Topic rules (load automatically)
 
