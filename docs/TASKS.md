@@ -27,7 +27,7 @@ Format: `ID` task · **needs:** task IDs · **done when:** the check that proves
 - [ ] P0-07 Automated dependency updates (Renovate), grouped weekly · **needs:** P0-06a.
 - [ ] P0-08 Environments: local (`supabase start`), a preview database branch per pull request, staging, production (Supabase Pro in US East, Vercel functions in `iad1`, per D-005 and D-006); `.env.example`; seed fixtures with fake users and listings for local work · **needs:** P0-02, P0-05 · **done when:** `supabase db reset` gives a working local site with sample data.
 - [ ] P0-09 Sentry in the browser, the server and the workers, with source maps and release tags · **needs:** P0-05.
-- [ ] P0-10 Security headers and a nonce-based Content Security Policy; `/.well-known/security.txt` · **needs:** P0-05, P0-06a · **done when:** a header-scanner check in CI passes.
+- [x] P0-10 Security headers and a nonce-based Content Security Policy; `/.well-known/security.txt` · **needs:** P0-05, P0-06a · **done when:** a header-scanner check in CI passes. (#7)
 - [ ] P0-11 Design tokens (colors, type scale, spacing, radii, breakpoints and the z-index scale from `docs/UI.md`), light and dark themes, self-hosted fonts, logical CSS properties, and the dev-only `/dev/ui` gallery · **needs:** P0-05.
 - [ ] P0-12 UI primitives from `docs/UI.md` · **needs:** P0-11, P0-18 · **done when:** each is in `/dev/ui` in both themes and passes axe, keyboard and layout-safety tests at all six widths.
 - [ ] P0-18 Responsive test harness: Playwright projects at 320, 375, 768, 1024, 1280 and 1920 px; a shared check that fails on horizontal overflow and on overlap between the header, sticky bars, dialogs and page content; stress-content fixtures (60-character names, 0 and 10,000 reviews, $0 and $99,999.99); a pseudo-locale that makes strings about 35% longer; a screenshot matrix (375, 768, 1280 px, light and dark) attached to each pull request · **needs:** P0-06a, P0-11 · **done when:** a deliberately overflowing test element fails CI at 320 px.
@@ -169,7 +169,7 @@ Format: `ID` task · **needs:** task IDs · **done when:** the check that proves
 
 - [ ] P10-01 SEO: metadata per page, canonical links, hreflang, structured data, `sitemap.xml` from the database, `robots.txt`, 301 redirects on slug changes, and `noindex` on department and subcategory pages with fewer than 3 live listings · **needs:** P6-04.
 - [ ] P10-02 Link-preview images generated per listing · **needs:** P6-04.
-- [ ] P10-03 Performance: image pipeline, static rendering with revalidation · **needs:** P6-04 · **done when:** Lighthouse budgets in `CLAUDE.md` pass on all public pages.
+- [ ] P10-03 Performance: image pipeline, data caching with revalidation (pages render per request for the Content Security Policy nonce, D-023) · **needs:** P6-04 · **done when:** Lighthouse budgets in `CLAUDE.md` pass on all public pages.
 - [ ] P10-04 Accessibility to WCAG 2.2 AA: axe tests on key pages, a keyboard-only pass, screen-reader spot checks, accessibility statement · **needs:** P6-04.
 - [ ] P10-05 Visual regression tests for every key page at 375, 768 and 1280 px in light and dark mode, plus a final sweep that every page passes the P0-18 checks · **needs:** P10-04, P0-18.
 - [ ] P10-06 Load tests (k6) for search and checkout · **needs:** P4-04, P6-02.
