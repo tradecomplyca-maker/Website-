@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import playwrightConfig from "../../playwright.config";
+import devUiConfig from "../../playwright.dev-ui.config";
 import {
   HIDE_SCROLLBARS_FLAG,
   RESPONSIVE_TAG,
@@ -123,5 +124,33 @@ describe("playwright.config responsive projects", () => {
     const widths = responsive.map((project) => project.use?.viewport?.width);
     expect(SCREENSHOT_WIDTHS).toEqual([375, 768, 1280]);
     for (const width of SCREENSHOT_WIDTHS) expect(widths).toContain(width);
+  });
+});
+
+describe("playwright.dev-ui.config", () => {
+  // /dev/ui exists only under `next dev` (D-024), so its component tests
+  // (P0-12a, D-027) get their own config and server.
+  it("runs the /dev/ui tests under next dev on a port of its own", () => {
+    const server = devUiConfig.webServer;
+    expect(Array.isArray(server)).toBe(false);
+    if (server === undefined || Array.isArray(server)) return;
+    expect(server.command).toBe("npm run dev -- --port 3300");
+    expect(server.url).toBe("http://localhost:3300/dev/ui");
+    expect(server.reuseExistingServer).toBe(false);
+    expect(devUiConfig.use?.baseURL).toBe("http://localhost:3300");
+    expect(devUiConfig.testDir).toBe("./tests/dev-ui");
+  });
+
+  it("uses the same six responsive projects as the main suite", () => {
+    const chromium =
+      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?.trim() || undefined;
+    expect(devUiConfig.projects).toEqual(responsiveProjects(chromium));
+  });
+
+  it("keeps its results apart from the main suite's", () => {
+    expect(devUiConfig.outputDir).toBe("./test-results/dev-ui");
+    expect(JSON.stringify(devUiConfig.reporter)).toContain(
+      "playwright-report/dev-ui",
+    );
   });
 });

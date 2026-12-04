@@ -141,6 +141,17 @@ jobs:
       - name: End-to-end tests, header scan and layout check against a local production build
         run: npm run test:e2e
 
+      # The UI primitives on the development-only /dev/ui gallery (P0-12a,
+      # D-026, D-027). Production builds don't contain the gallery, so this
+      # runs `next dev` on port 3300 (playwright.dev-ui.config.ts). At all six
+      # widths, an axe violation (WCAG 2.0, 2.1 and 2.2 A and AA), a layout
+      # problem, a control the keyboard can't reach or that shows no focus
+      # ring, a loading button that accepts a second press, or a touch target
+      # that is too small fails this job. Its report is written to
+      # playwright-report/dev-ui, which the next step uploads on failure.
+      - name: Component tests on /dev/ui under next dev
+        run: npm run test:e2e:dev-ui
+
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
