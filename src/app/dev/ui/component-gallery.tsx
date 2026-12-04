@@ -177,7 +177,10 @@ function IconButtonDemos() {
             />
           ))}
           <IconButton isDisabled aria-label="Close" icon={<CloseIcon />} />
-          <span id="proof-contrast" className="text-xs text-border-strong">
+          <span
+            id="proof-contrast"
+            style={{ color: "var(--color-border-strong)", fontSize: "0.75rem" }}
+          >
             Low contrast proof
           </span>
         </div>
