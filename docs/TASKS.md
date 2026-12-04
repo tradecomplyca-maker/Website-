@@ -24,7 +24,9 @@ Format: `ID` task · **needs:** task IDs · **done when:** the check that proves
 - [ ] P0-06 CI on GitHub Actions, split in two because merge blocking on a private repository needs a paid GitHub plan (owner's choice, 2026-12-04):
   - [x] P0-06a CI workflow on every pull request and push to the main branch: typecheck, lint, format check, unit tests, end-to-end tests (against a local production build now; against the Vercel preview once P0-02 connects it), dependency and secret scanning, Lighthouse CI; `CODEOWNERS` · **needs:** P0-05 · **done when:** the workflow runs green on its own pull request, and a deliberately failing test turns it red. (#5)
   - [ ] P0-06b **[YOU]** Upgrade to GitHub Pro or a Team organization (P0-02), then Claude adds branch protection on the main branch (`claude/nice-planck-rqtgp6`) with P0-06a's checks required · **needs:** P0-06a · **done when:** a pull request with a failing test cannot merge.
-- [ ] P0-07 Automated dependency updates (Renovate), grouped weekly · **needs:** P0-06a.
+- [ ] P0-07 Automated dependency updates (Renovate), grouped weekly, split in two because updates start only after the owner installs the Renovate app (proposed by Claude, 2026-12-04; pending the owner's approval, D-022):
+  - [ ] P0-07a Renovate config `.github/renovate.json` (weekly groups, 3-day release age including lock file maintenance, owner approval for stack majors and moved action tags, security fixes at once), D-022 and the validator command in `CLAUDE.md` · **needs:** P0-06a · **done when:** `renovate-config-validator --strict` passes on the newest Renovate release that is at least 3 days old.
+  - [ ] P0-07b **[YOU]** Install the Mend Renovate app on this repository only, and turn on the dependency graph, Dependabot alerts and Dependabot security updates with version updates off (D-022 owner steps); then Claude checks the first run · **needs:** P0-07a · **done when:** the Dependency Dashboard issue exists and the first weekend run opens grouped pull requests that pass CI.
 - [ ] P0-08 Environments: local (`supabase start`), a preview database branch per pull request, staging, production (Supabase Pro in US East, Vercel functions in `iad1`, per D-005 and D-006); `.env.example`; seed fixtures with fake users and listings for local work · **needs:** P0-02, P0-05 · **done when:** `supabase db reset` gives a working local site with sample data.
 - [ ] P0-09 Sentry in the browser, the server and the workers, with source maps and release tags · **needs:** P0-05.
 - [ ] P0-10 Security headers and a nonce-based Content Security Policy; `/.well-known/security.txt` · **needs:** P0-05, P0-06a · **done when:** a header-scanner check in CI passes.
@@ -189,7 +191,7 @@ Format: `ID` task · **needs:** task IDs · **done when:** the check that proves
 - [ ] P11-08 Data map (records of processing), public subprocessor list, retention job that deletes expired data · **needs:** P1-07, P0-17.
 - [ ] P11-09 Recovery targets (at most 15 minutes of data lost, service back within 4 hours) and a quarterly restore drill · **needs:** P11-01 · **done when:** a restore into staging is documented.
 - [ ] P11-10 **[YOU]** Hire an outside penetration test before launch; Claude fixes the findings · **needs:** P4-04, P5-07, P7-02.
-- [ ] P11-11 Upgrade calendar: a yearly Stripe API version upgrade, Next.js and Node.js major upgrades, and Supabase and library majors, each added here as its own task when due · **needs:** P0-07.
+- [ ] P11-11 Upgrade calendar: a yearly Stripe API version upgrade, Next.js and Node.js major upgrades, and Supabase and library majors, each added here as its own task when due; a quarterly check for a new gitleaks release, which CI downloads by version and SHA-256 and Renovate doesn't update (D-021, D-022) · **needs:** P0-07.
 
 ## P12 Content and launch
 
