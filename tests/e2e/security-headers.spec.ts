@@ -210,6 +210,8 @@ test.describe("security headers", () => {
     for (const path of [
       MISSING_PAGE,
       "/.well-known/security.txt",
+      // The error monitoring tunnel (D-025); a GET gets 405.
+      "/api/monitoring",
       await staticScriptUrl(home),
     ]) {
       expectStaticHeaders(await request.get(path), path);

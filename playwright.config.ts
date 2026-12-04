@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { monitoringTestEnv } from "./tests/e2e/fixtures/monitoring-env";
 import { securityTxtTestEnv } from "./tests/e2e/fixtures/security-txt-env";
 import {
   RESPONSIVE_TAG_PATTERN,
@@ -31,8 +32,9 @@ const vercelBypassSecret = externalBaseURL
 
 // Playwright sends these with every request the browser makes, to any
 // origin. That is safe while pages load nothing from other origins; once
-// they do (Stripe, Sentry, PostHog), scope the header to the deployment's
-// origin with a route in a shared fixture instead (D-021).
+// they do (Stripe, PostHog), scope the header to the deployment's origin
+// with a route in a shared fixture instead (D-021). Sentry reports go
+// through the same-origin tunnel (D-025), so they don't count.
 const vercelBypassHeaders: Record<string, string> | undefined =
   vercelBypassSecret
     ? {
@@ -87,8 +89,9 @@ export default defineConfig({
     : {
         command: `npm run build && npm run start -- --port ${localPort}`,
         // Added to the environment of both the build and the server, so the
-        // security.txt test reads a configured file.
-        env: securityTxtTestEnv,
+        // security.txt test reads a configured file and error monitoring
+        // reports to the test's own receiver.
+        env: { ...securityTxtTestEnv, ...monitoringTestEnv },
         url: localBaseURL,
         reuseExistingServer: false,
         timeout: 180_000,
