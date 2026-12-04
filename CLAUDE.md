@@ -45,7 +45,7 @@ Why each choice was made is in `docs/DECISIONS.md`. Every vendor sits behind one
 | Analytics | PostHog, consent-aware (see `docs/EVENTS.md`) |
 | Monitoring | Sentry for errors and real-user Web Vitals; Better Stack for uptime, status page and on-call phone alerts |
 | DNS and bot protection | Cloudflare DNS and Registrar (auto-renew and lock on), Cloudflare Turnstile |
-| Styling | Tailwind CSS v4 with design tokens; components in `src/components/ui` |
+| Styling | Tailwind CSS v4 through `@tailwindcss/turbopack`, with every design token in `src/styles/globals.css` (D-024); components in `src/components/ui` |
 | Validation | Zod, at every boundary |
 | Translations | next-intl; English first |
 | Runtime | Node.js LTS, npm; commit `package-lock.json` |
@@ -94,15 +94,17 @@ src/
       v1/          public API: license check, listings, webhooks out
       internal/    signed callbacks from scan workers; not public
     .well-known/   RFC 8615 files such as security.txt; no locale segment
+    dev/           development-only pages (`page.dev.tsx`), such as the /dev/ui token gallery; no locale segment, left out of production builds
   components/
     ui/            design system: Button, Input, Card, Badge, Table, Dialog, Toast
     features/      composed components per area (listing-card, risk-badge, ...)
   emails/          React Email templates
   server/          server-only; never import from client components. One folder per concern:
                    auth, db, payments, scan, jobs, storage, email, ratelimit, analytics, sandbox, flags, security
-  lib/             pure shared helpers: money, dates, slugs
+  lib/             pure shared helpers: money, dates, slugs, design-token parsing and contrast
   schemas/         zod schemas shared by forms and API
   i18n/            messages/en.json (+ more languages later)
+  styles/          globals.css (Tailwind and every design token) and fonts.ts (the two self-hosted fonts)
 workers/           scan workers (Docker), deployed to Render
 edge/
   download/        Cloudflare Worker for the download domain
