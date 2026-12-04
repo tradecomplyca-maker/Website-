@@ -49,11 +49,12 @@ Format: `ID` task · **needs:** task IDs · **done when:** the check that proves
 - [ ] P1-10 Records of which version of the terms and seller agreement each user accepted; ask again when they change · **needs:** P1-05.
 - [ ] P1-11 Age rules: sellers confirm they're 18 or older; no accounts under 13 · **needs:** P1-05.
 - [ ] P1-12 Rate limiting for server actions and the API, per user and per IP, with Upstash Redis behind `src/server/ratelimit` (D-011) · **needs:** P0-04.
+- [ ] P1-13 Field encryption (D-019): server-only helper in `src/server/crypto` using Node's built-in AES-256-GCM (no new dependency): random 96-bit nonce per value, the table, column and row id bound as associated data so a value can't be copied to another row, a key-id prefix for rotation, keys only from `FIELD_ENCRYPTION_KEYS`; an HMAC-SHA-256 blind index (separate key) for the few encrypted fields that must be searchable; a queued re-encrypt job for key rotation. Every later task that adds a sensitive column uses it (seller legal name, address, phone, date of birth, tax IDs and DAC7 fields, stored OAuth and GitHub App tokens, outbound webhook secrets). Passwords and API keys are hashed, never encrypted · **needs:** P0-05 · **done when:** unit tests prove round trip, and that a changed nonce, ciphertext, tag, key or associated data fails; rotation re-encrypts old values; the module can't be imported from client code; decrypted values never reach logs, Sentry or analytics.
 
 ## P2 Sellers and listings
 
 - [ ] P2-01 Stripe Connect onboarding with the Accounts v2 API and Account Links, status synced from webhooks, handling for restricted accounts; sellers can only pick countries Stripe supports for transfers from this platform's country (D-003) · **needs:** P4-01, P4-02.
-- [ ] P2-02 Seller tax details (W-9, W-8BEN, VAT number) and the fields DAC7 reporting needs · **needs:** P2-01.
+- [ ] P2-02 Seller tax details (W-9, W-8BEN, VAT number) and the fields DAC7 reporting needs, stored encrypted (P1-13) · **needs:** P2-01, P1-13.
 - [ ] P2-03 Seller levels (New, Verified, Top) with limits on upload size, listing count and payout holds · **needs:** P1-09.
 - [ ] P2-04 Ownership checks: GitHub repos through a GitHub App install, endpoint domains through a DNS TXT record, npm and PyPI packages through registry metadata · **needs:** P1-05 · **done when:** a listing can't claim a repo, domain or package the seller doesn't control.
 - [ ] P2-05 Listing wizard (6 steps from `docs/UI.md`) with autosaved drafts, a preview, and a required seller attestation that they own or have the right to sell the content · **needs:** P1-03, P0-12.
