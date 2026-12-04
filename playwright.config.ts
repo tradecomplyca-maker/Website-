@@ -90,7 +90,9 @@ export default defineConfig({
         command: `npm run build && npm run start -- --port ${localPort}`,
         // Added to the environment of both the build and the server, so the
         // security.txt test reads a configured file and error monitoring
-        // reports to the test's own receiver.
+        // reports to the test's own receiver. Its VERCEL_ENV=preview also
+        // makes the build serve the en-XA pseudo-locale, as a Vercel preview
+        // does (src/i18n/locales.ts, D-031).
         env: { ...securityTxtTestEnv, ...monitoringTestEnv },
         url: localBaseURL,
         reuseExistingServer: false,

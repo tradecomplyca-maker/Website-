@@ -11,6 +11,8 @@ export const MONITORING_TEST_RELEASE =
 export const monitoringTestEnv = {
   NEXT_PUBLIC_SENTRY_DSN: `http://${MONITORING_PUBLIC_KEY}@localhost:${MONITORING_RECEIVER_PORT}/${MONITORING_PROJECT_ID}`,
   // Checks that the environment and release come from Vercel's variables.
+  // A preview build also serves the en-XA pseudo-locale (D-031), which the
+  // layout and i18n tests visit.
   VERCEL_ENV: "preview",
   VERCEL_GIT_COMMIT_SHA: MONITORING_TEST_RELEASE,
   // Builds the route that fails on purpose (src/app/api/e2e/server-error).
