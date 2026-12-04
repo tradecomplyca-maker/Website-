@@ -20,12 +20,24 @@ Decisions marked **Confirm** were made during planning on the owner's request; t
 
 ## Still open
 
-- **Refund policy (conflict):** the owner's checklist in `.claude/rules/legal.md` says digital goods are non-refundable, stated clearly; the plan has a 14-day refund window for downloads. Owner decides before task P4-07.
-- **Holding seller funds (conflict):** the owner's checklist says the platform never holds seller funds; D-003 transfers each seller's share after the refund window, so funds sit in the platform's Stripe balance until then. Owner decides, with the lawyer, before task P4-04.
 - Help-desk tool (task P12-04).
 - EU data region: start in the US; revisit when EU buyers pass 30% of sales or a company buyer requires EU hosting.
 
 ## Decided
+
+### D-018 Seller funds stay in Stripe until the refund window ends
+- Date: 2026-12-04 · Decided by: owner · Task: P4-04, P4-06
+- Decision: confirms D-003. Each seller's share stays in the platform's Stripe balance until the refund window closes, then transfers. The platform never holds card data. The lawyer confirms this before launch.
+- Options considered: paying sellers immediately with destination charges.
+- Why: covers refunds and fraud, and lets one cart pay many sellers.
+- Replaces: the owner's earlier checklist line "platform never holds seller funds".
+
+### D-017 Refunds only when broken or not as described
+- Date: 2026-12-04 · Decided by: owner · Task: P4-07, P12-01
+- Decision: buyers can get a refund within 14 days only when an item is broken or not as described. The policy is stated clearly at checkout and on the refund policy page. Refunds required by law are always honored. Subscriptions are pro-rated.
+- Options considered: any-reason refunds within 14 days; no refunds at all.
+- Why: protects buyers without letting people download a file and then ask for their money back.
+- Replaces: the plan's any-reason 14-day window and the owner's earlier "non-refundable" line.
 
 ### D-016 Keep vendors swappable
 - Date: 2026-12-04 · Decided by: Claude · Task: P0-05

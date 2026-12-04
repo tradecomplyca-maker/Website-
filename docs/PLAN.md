@@ -368,7 +368,7 @@ Use a payment provider and a tax service instead of building either; the market 
 1. Stripe Connect for checkout, split payments and seller payouts, built on the Accounts v2 API that Stripe recommends for new platforms.
 2. Subscriptions and metered billing through Stripe Billing.
 3. Escrow-style hold for services: money releases when the buyer accepts each milestone.
-4. Refund window per category (e.g. 14 days for downloads, pro-rated for subscriptions).
+4. Refunds within 14 days only when an item is broken or not as described, stated clearly at checkout; subscriptions are pro-rated (D-017).
 5. Fraud checks on checkout (Stripe Radar) and on new seller payouts (holding period for first sales).
 
 **Tax**
