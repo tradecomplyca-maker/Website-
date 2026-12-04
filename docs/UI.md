@@ -14,7 +14,7 @@ Every page must work at every width from 320 px (small phone) to 1920 px (deskto
 | `lg` | 1024 px and up | small laptops, tablets in landscape |
 | `xl` | 1280 px and up | laptops and desktops |
 
-Automated tests run at 320, 375, 768, 1024, 1280 and 1920 px wide (task P0-18).
+Automated tests run at 320, 375, 768, 1024, 1280 and 1920 px wide (task P0-18; see "How the layout check works" below).
 
 ### How the main layouts change
 
@@ -49,6 +49,40 @@ Automated tests run at 320, 375, 768, 1024, 1280 and 1920 px wide (task P0-18).
 - Text still fits at 200% browser zoom.
 - Use logical CSS properties (`margin-inline-start`, not `margin-left`) so right-to-left languages work without rework.
 - Body text lines stay between 60 and 80 characters wide.
+
+### How the layout check works
+
+`tests/e2e/layout.spec.ts` opens every page in its `PAGES` list at the six test widths, in the light and dark themes and with the pseudo-locale, and calls `expectLayoutSafe(page)` from `tests/e2e/support/layout.ts` (D-026). The check waits for fonts and transitions, measures the page at the top and scrolled to the end, and fails with the offending elements named. The phone and tablet widths are touch screens; the desktop widths show classic scroll bars, which take about 15 px of the width, as on Windows. A pull request that adds a page adds it to `PAGES`.
+
+| Rule | Fails when |
+| --- | --- |
+| `page-overflow` | The page is wider than the screen, so it scrolls sideways (a `100vw` element does at desktop widths, where the scroll bar takes room). |
+| `viewport-width` | On a phone or tablet, the page lays out wider than the screen (the `width=device-width` viewport meta tag is missing). |
+| `element-overflow` | A visible element reaches past the left or right edge of the screen, even when `overflow-x: hidden` hides the scroll bar. Only the outermost such element is named. Children of a declared scroller, and parts that a box with `overflow: hidden` cuts off (a truncated name), are allowed. |
+| `content-overflow` | Text, a picture or a form field reaches past a box that shows overflow, sideways (a long word, a URL, a flex child without `min-width: 0` pushing its neighbors out) or downwards (text in a fixed height). Text is measured against the box that lays out its lines, so a link's text counts against its heading, and then against every box around it, so content that fits its own box but not the card or row around that fails too. The innermost box it reaches past is named. |
+| `clipped-content` | A box with `overflow: hidden` or `clip` cuts off text or a form field, such as a price in a rounded card. Truncation on purpose is allowed: an ellipsis (`truncate`) on the box's own lines, and `line-clamp` downwards; pictures may be cropped. |
+| `unmarked-layer` | A fixed or sticky element has no `data-layout` layer. |
+| `layer-covers-content` | The header or a sticky bar covers page text, an image or a control the reader can't scroll out from under: bars pinned to the top (`top` or `inset-block-start` set) are checked at the start of the page, bars pinned to the bottom at the end, so a sticky table header may cover the rows it sticks over. |
+| `layers-overlap` | The header, sticky bars and toasts overlap each other. |
+| `dialog-outside-viewport` | A dialog or sheet reaches past the screen. |
+| `dialog-covered` | The header or a sticky bar shows on top of a dialog. |
+| `toast-covers-control` | A toast covers a form's submit button (checked where the toast is pinned, like the bars), or a button, link or field of an open dialog. The buy button sits in the buy bar or buy box, which `layers-overlap` keeps clear of toasts. |
+
+Boxes may touch; 0.5 px is allowed for rounding, so a 321 px element at 320 px fails. Content placed on purpose is measured differently: an absolutely positioned or fixed box (a menu, a badge) holds its own content but may hang outside the box around it, as long as no box that hides overflow cuts it off; a box moved by a transform (a carousel track) may be narrower than its slides. Components declare what they are with `data-layout` on their root element, a space-separated list:
+
+- `header`: the site header.
+- `sticky`: a sticky or fixed bar, such as the phone buy bar or the sticky buy box.
+- `dialog`: a dialog or sheet.
+- `toast`: a toast.
+- `scroller`: a box that scrolls sideways on purpose, such as a data table on a tablet or the compare view. What is inside may extend past the screen; the box itself must fit.
+
+Decorative parts marked `aria-hidden="true"` don't count as content.
+
+Stress content is in `tests/fixtures/stress-content.ts`: 60-character names (with spaces, one unbroken word, and all W's), a long URL and a hash, 0 and 10,000 reviews, and $0.00 and $99,999.99 formatted from integer cents. The pseudo-locale (`src/lib/pseudo-locale.ts`) makes every string about 35% longer, accented and in brackets, with placeholders and tags unchanged: "Buy now" becomes "[Bûý ñöw on]". Brackets that are cut off or text in plain English show a string that is clipped or not translated.
+
+The light and dark runs at 375, 768 and 1280 px save full-page screenshots. CI uploads them as an artifact named for the pull request and run (`screenshots-pr-<number>-run-…`), keeps it 14 days and links it in the `e2e` job's summary; add the images to the pull request, which keeps them after the artifact expires. `npx playwright test --grep @responsive` makes the same files in `test-results/screenshots/` locally. Nothing is committed and there are no baseline images.
+
+The 320 px run is a touch phone. WCAG 1.4.10's reference, a desktop browser at 400% zoom (320 × 256 px with a mouse and hover), isn't run yet (D-026); until it is, check hover styles and the header, bars and dialogs at that size by hand.
 
 ## Quality bar: professional, not cheesy
 
@@ -88,7 +122,7 @@ The reference is the restraint of products like Stripe's dashboard, Linear and G
 
 ## Design review checklist (every pull request that changes the interface)
 
-1. Screenshots at 375, 768 and 1280 px, in light and dark mode, attached to the pull request.
+1. Screenshots at 375, 768 and 1280 px, in light and dark mode, added to the pull request itself. CI takes them for the pages in `PAGES` (the screenshot artifact linked from the `e2e` job's summary, kept 14 days); screens outside `PAGES`, such as `/dev/ui` and signed-in pages, are taken by hand until they have their own tests.
 2. The automatic overflow and overlap checks pass at all six test widths.
 3. The page passes with stress content: a 60-character name, 0 and 10,000 reviews, prices of $0 and $99,999.99, and the pseudo-locale that makes every string about 35% longer.
 4. A keyboard-only pass reaches and operates everything, with visible focus.

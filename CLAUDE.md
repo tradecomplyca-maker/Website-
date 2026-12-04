@@ -63,6 +63,8 @@ npm run format       # prettier --write
 npm run format:check # prettier --check
 npm test             # vitest
 npm run test:e2e     # playwright, against a fresh production build on port 3100
+npx playwright test --grep @responsive        # layout check and screenshots at all six widths
+npx playwright test --project=responsive-320  # one width (320, 375, 768, 1024, 1280 or 1920)
 npm run lhci         # Lighthouse CI performance budgets on port 3200; run `npm run build` first
 npm run db:types     # regenerate database types after a migration
 npm run seed:categories  # load docs/CATEGORIES.md into the categories table
@@ -127,7 +129,7 @@ docs/
   UI.md            page-by-page specs and the component list
   EVENTS.md        analytics events and their properties
   CATEGORIES.md    all 41 departments and 1,187 subcategories; source for the category seed
-tests/             unit/ and e2e/
+tests/             unit/, e2e/ (shared helpers in e2e/support/) and fixtures/ (stress content)
 ```
 
 ## Environment variables
@@ -200,7 +202,7 @@ These files in `.claude/rules/` load when you read or edit matching files. Follo
 4. Sign-up, listing, buying, downloading and refunds keep passing end-to-end tests.
 5. New strings are in `i18n/messages/en.json`.
 6. The design review checklist in `docs/UI.md` passes: no overflow or overlap from 320 to 1920 px, stress content and the pseudo-locale fit, and the keyboard reaches everything.
-7. The preview deploy is checked and the pull request has a summary and screenshots at 375, 768 and 1280 px in light and dark mode.
+7. The preview deploy is checked and the pull request has a summary and screenshots at 375, 768 and 1280 px in light and dark mode, added to the pull request itself (CI's screenshot artifact, linked from the `e2e` job's summary, has them for the pages in `PAGES` in `tests/e2e/layout.spec.ts`; other screens are taken by hand).
 8. The per-step review gate in `.claude/rules/legal.md` passes.
 9. The pull request names the task ID it completes (for example `P3-05`), meets that task's "done when", and ticks it in `docs/TASKS.md` with the pull request number.
 
