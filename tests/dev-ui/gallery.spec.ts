@@ -1426,6 +1426,9 @@ test.describe("/dev/ui form controls", { tag: RESPONSIVE_TAG }, () => {
     ];
     for (const { name, control, modal, skipRules, closeKey } of cases) {
       await control.focus();
+      // Focusing scrolls the field into view; a Combobox's list closes when
+      // the page scrolls under it, so let that scroll happen first.
+      await afterScroll(page);
       await page.keyboard.press("ArrowDown");
       const list = page.getByRole("listbox");
       await expect(list, name).toBeVisible();
