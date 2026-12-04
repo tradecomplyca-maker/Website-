@@ -132,8 +132,13 @@ jobs:
       # same suite runs against each Vercel preview in e2e-preview.yml. It
       # includes the header scanner (tests/e2e/security-headers.spec.ts,
       # P0-10): a missing or weakened security header or Content Security
-      # Policy, or a page with a policy violation, fails this job.
-      - name: End-to-end tests and header scan against a local production build
+      # Policy, or a page with a policy violation, fails this job. It also
+      # runs the responsive harness (P0-18, D-026): every page in
+      # tests/e2e/layout.spec.ts at 320, 375, 768, 1024, 1280 and 1920 px,
+      # where sideways scrolling, content spilling out of or cut off by its
+      # box, or a header, sticky bar, dialog or toast covering content fails
+      # this job.
+      - name: End-to-end tests, header scan and layout check against a local production build
         run: npm run test:e2e
 
       - name: Upload the Playwright report
@@ -143,6 +148,42 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+      # The screenshot matrix for review (docs/UI.md, D-026): each page at
+      # 375, 768 and 1280 px in light and dark, taken by the layout tests even
+      # when they fail. It stays in this repository's artifact storage, named
+      # for the pull request and run; screenshots are never committed and no
+      # outside service compares them.
+      - name: Upload the screenshot matrix
+        id: screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.event_name }}-run-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      # The link goes through an environment variable, never straight into
+      # the script.
+      - name: Link the screenshot matrix in the run summary
+        if: ${{ !cancelled() }}
+        env:
+          ARTIFACT_URL: ${{ steps.screenshots.outputs.artifact-url }}
+        run: |
+          {
+            echo "### Screenshot matrix"
+            echo
+            if [ -z "$ARTIFACT_URL" ]; then
+              echo "No screenshots were taken in this run."
+            else
+              echo "[Download the screenshots]($ARTIFACT_URL) of each page in tests/e2e/layout.spec.ts at 375, 768 and 1280 px, light and dark. Kept for 14 days."
+              echo
+              echo '```text'
+              ls -1 test-results/screenshots
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   lighthouse:
     name: lighthouse

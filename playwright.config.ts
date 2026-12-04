@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 import { securityTxtTestEnv } from "./tests/e2e/fixtures/security-txt-env";
+import {
+  RESPONSIVE_TAG_PATTERN,
+  responsiveProjects,
+} from "./tests/e2e/support/viewports";
 
 /** Reads an optional environment variable, treating an empty value as unset. */
 function optionalEnv(name: string): string | undefined {
@@ -62,6 +66,8 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      // Page layout tests run in the six responsive projects instead.
+      grepInvert: RESPONSIVE_TAG_PATTERN,
       use: {
         ...devices["Desktop Chrome"],
         ...(chromiumExecutablePath
@@ -69,6 +75,9 @@ export default defineConfig({
           : {}),
       },
     },
+    // The responsive harness (P0-18, D-026): tests tagged @responsive run at
+    // 320, 375, 768, 1024, 1280 and 1920 px (tests/e2e/support/viewports.ts).
+    ...responsiveProjects(chromiumExecutablePath),
   ],
   // Tests run against the production build, not the dev server, so they see
   // what users get. A fresh build is started every run; to test a server that
