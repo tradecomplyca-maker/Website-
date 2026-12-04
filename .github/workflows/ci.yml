@@ -48,8 +48,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      # No dependency needs an install script (only fsevents, which is
-      # macOS-only), so none run in CI.
+      # No dependency needs an install script, so none run in CI. The ones
+      # that have one are fsevents (macOS only) and @swc/core and
+      # @parcel/watcher, which only next-intl's message extractor uses (not
+      # turned on, D-031) and which ship prebuilt binaries anyway.
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
