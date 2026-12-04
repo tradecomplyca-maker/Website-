@@ -1,0 +1,17 @@
+# Generated files
+package-lock.json
+next-env.d.ts
+
+# Build and test output
+.next/
+out/
+build/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+
+# Owner-maintained docs and rules; formatted by hand
+docs/
+CLAUDE.md
+.claude/
