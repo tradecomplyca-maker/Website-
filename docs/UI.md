@@ -46,6 +46,7 @@ Automated tests run at 320, 375, 768, 1024, 1280 and 1920 px wide (task P0-18; s
 - Nothing works only on hover. Hover effects sit inside `@media (hover: hover)` (Tailwind's `hover:` variant does this) or use React Aria's `data-hovered` state (`data-hovered:`), which only a mouse or pen sets, never a tap; everything else works by tap and keyboard.
 - Every image, video and embed has a width and height or an `aspect-ratio`, so nothing jumps while loading.
 - Dialogs scroll inside themselves, lock the page behind them, and always keep the close button visible.
+- Popovers, menus and tooltips open above or below their button, never beside it, where a phone has no room for them.
 - Text still fits at 200% browser zoom.
 - Use logical CSS properties (`margin-inline-start`, not `margin-left`) so right-to-left languages work without rework.
 - Body text lines stay between 60 and 80 characters wide.
@@ -72,7 +73,7 @@ Boxes may touch; 0.5 px is allowed for rounding, so a 321 px element at 320 px f
 
 - `header`: the site header.
 - `sticky`: a sticky or fixed bar, such as the phone buy bar or the sticky buy box.
-- `dialog`: a dialog or sheet.
+- `dialog`: a dialog or sheet, its backdrop, and the container that holds a popover's or menu's invisible, full-screen click catcher (React Aria's; the components set it). A popover or menu itself hangs off its button and scrolls with the page, so it is checked as content.
 - `toast`: a toast.
 - `scroller`: a box that scrolls sideways on purpose, such as a data table on a tablet or the compare view. What is inside may extend past the screen; the box itself must fit.
 
@@ -82,7 +83,7 @@ Stress content is in `tests/fixtures/stress-content.ts`: 60-character names (wit
 
 The light and dark runs at 375, 768 and 1280 px save full-page screenshots. CI uploads them as an artifact named for the pull request and run (`screenshots-pr-<number>-run-…`), keeps it 14 days and links it in the `e2e` job's summary; add the images to the pull request, which keeps them after the artifact expires. `npx playwright test --grep @responsive` makes the same files in `test-results/screenshots/` locally. Nothing is committed and there are no baseline images.
 
-The components on the development-only `/dev/ui` gallery are tested the same way by a second Playwright config, `playwright.dev-ui.config.ts`, which runs `next dev` on port 3300 because production builds leave the gallery out (D-027). `npm run test:e2e:dev-ui` checks, at all six widths: axe (WCAG 2.0, 2.1 and 2.2 A and AA) and the layout check in the light and dark themes, the layout with the pseudo-locale, that Tab reaches every control in order with a visible focus ring, that Enter and Space press a button and a loading button ignores repeat presses, that buttons are at least 44 px on touch screens and every other control at least 24 px, and that React Aria's injected style carries the page's nonce. CI runs it in the `e2e` job. It takes no screenshots.
+The components on the development-only `/dev/ui` gallery are tested the same way by a second Playwright config, `playwright.dev-ui.config.ts`, which runs `next dev` on port 3300 because production builds leave the gallery out (D-027). `npm run test:e2e:dev-ui` checks, at all six widths: axe (WCAG 2.0, 2.1 and 2.2 A and AA) and the layout check in the light and dark themes, the layout with the pseudo-locale, that Tab reaches every control in order with a visible focus ring, that Enter and Space press a button and a loading button ignores repeat presses, that buttons are at least 44 px on touch screens and every other control at least 24 px, and that React Aria's injected style carries the page's nonce. For the overlays (P0-12c, D-029) it opens each Dialog, Sheet, Popover, DropdownMenu, Tooltip and the toasts in both themes and runs axe and the layout check open and again after closing; checks that Dialog and Sheet keep Tab inside, close on Escape and return focus to their button (still there half a second later), that menus move with the arrow keys, Home and End, that a tooltip shows on keyboard focus, that toasts are announced, show three at most and close on time (with Playwright's clock), that dialogs and Tab-focused controls stay clear of the toasts, that an open dialog locks scrolling without moving the page, that transitions stop with reduced motion, and that every style React Aria adds, including the iPhone scroll lock's, carries the nonce. CI runs it in the `e2e` job. It takes no screenshots.
 
 The 320 px run is a touch phone. WCAG 1.4.10's reference, a desktop browser at 400% zoom (320 × 256 px with a mouse and hover), isn't run yet (D-026); until it is, check hover styles and the header, bars and dialogs at that size by hand.
 
@@ -115,7 +116,7 @@ The reference is the restraint of products like Stripe's dashboard, Linear and G
 
 - **Listing cards line up:** image at 16:10, title clamped to 2 lines, summary to 2 lines, price and badges pinned to the bottom, so every card in a row is the same height.
 - **Forms:** labels above inputs; errors below the field in text with an icon, not color alone; validate when a field loses focus, not on every keystroke; keep what the user typed when the server rejects it; the submit button shows a spinner and can't be pressed twice.
-- **Toasts:** bottom center on phones, above the sticky bar and the safe area; top right on laptops; never cover the buy or submit button; at most 3 at once.
+- **Toasts:** bottom center on phones and tablets, above the sticky bar and the safe area; top right (inline end) from `lg`, below the header; never cover the buy or submit button; at most 3 at once, newest first. Success and info close after 6 seconds on screen, errors stay until closed; the time stops while the pointer rests on them, focus is in them, or a toast waits out of view. Each is announced when it appears (`role="alert"`), and the region is a landmark (F6). While toasts show, the region publishes the band they cover (`--toast-space-block-start` or `--toast-space-block-end` on `<html>`): the page gets that much bottom padding and scroll padding, so the end of the page and anything reached with Tab scroll out from under them, and an open Dialog or Sheet stays outside the band. The header (P0-14) sets `--header-space` and the phone buy bar `--bottom-bar-space` to their heights so toasts sit clear of them.
 - **Focus:** after moving to a new page, focus goes to the page heading; closing a dialog returns focus to the button that opened it.
 - **Loading:** skeletons match the final layout's size, so content doesn't jump when it arrives.
 - **Dark mode:** contrast is checked separately in dark mode; backgrounds are near-black tokens, not pure black; images with transparent backgrounds sit on a neutral plate so dark logos stay visible.
@@ -261,6 +262,7 @@ How primitives are built (D-027):
 - Buttons and IconButtons are at least 44 by 44 px on touch screens (`pointer-coarse:`); every other control is at least 24 by 24 px, except links inside a sentence.
 - A loading Button keeps its focus, ignores every press and shows a spinner inside a progress bar named by `loadingLabel`, so screen readers hear "Saving Save" and that it is unavailable.
 - Breadcrumbs are a `nav` landmark around an ordered list; the current page is plain text with `aria-current="page"`, not a link.
+- Overlays (D-029): Dialog and Sheet put a backdrop on the `overlay` layer and the panel on the `dialog` layer, both with `data-layout="dialog"`; Popover, DropdownMenu and Tooltip sit on the `dropdown` layer through `FLOATING_LAYER_STYLE` (`overlay-layer.ts`), which overrides React Aria's own inline `z-index`. Inside a Dialog or Sheet they render in its panel, so they stay reachable while the page behind is hidden. Focus goes to the dialog itself when it opens, so screen readers read its name and description first. An `alertdialog` needs a `description` and ignores a click outside. A menu is named by its button. Transitions use the `duration-*` tokens and React Aria's `data-entering` and `data-exiting` states, which the reduced-motion rule turns off.
 
 ### Primitives
 
@@ -282,10 +284,10 @@ How primitives are built (D-027):
 | Table | sortable columns, row selection, sticky header |
 | Breadcrumbs | |
 | Stepper | for the listing wizard |
-| Dialog | focus trapped, closes on Esc |
-| Sheet | bottom sheet on phones, side drawer on desktop |
-| Popover, Tooltip, DropdownMenu | |
-| Toast | success, error, info; auto-dismiss except errors |
+| Dialog | focus trapped, closes on Esc; full screen below `sm`, a centered box of at most 512 px from `sm`; `alertdialog` role for a question |
+| Sheet | bottom sheet on phones and tablets, side drawer at the inline start from `lg` |
+| Popover, Tooltip, DropdownMenu | Popover is a small dialog with a heading; a tooltip only repeats or adds to its button's name and never shows on touch; menu items have a `danger` tone |
+| Toast | success, error, info; auto-dismiss except errors; one `ToastRegion` per page with a `ToastQueue` |
 | Banner | page-level alerts |
 | EmptyState | icon, message, one action |
 | Skeleton, Spinner, ProgressBar | loading states |

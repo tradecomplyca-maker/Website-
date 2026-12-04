@@ -56,6 +56,15 @@ export function ChevronEndIcon({ className }: IconProps) {
   );
 }
 
+/** A chevron pointing down: the button opens a menu below it. */
+export function ChevronDownIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </Icon>
+  );
+}
+
 export function InfoIcon({ className }: IconProps) {
   return (
     <Icon className={className}>

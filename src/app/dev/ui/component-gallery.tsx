@@ -24,12 +24,23 @@ import {
   formatMoney,
 } from "../../../../tests/fixtures/stress-content";
 import styles from "./gallery.module.css";
+import {
+  DialogDemos,
+  DropdownMenuDemos,
+  GalleryToastRegion,
+  PopoverDemos,
+  SheetDemos,
+  ToastDemos,
+  TooltipDemos,
+} from "./overlay-demos";
 import { PendingButtonDemo } from "./pending-button-demo";
 
-// Every UI primitive from src/components/ui (P0-12a) in each variant and
-// state, in the light and the dark theme side by side, with the stress
-// content from tests/fixtures/stress-content.ts. tests/dev-ui checks this
-// page with axe, the keyboard and the layout check at all six widths. The
+// Every UI primitive from src/components/ui (P0-12a, P0-12c) in each
+// variant and state, in the light and the dark theme side by side, with
+// the stress content from tests/fixtures/stress-content.ts; the overlays
+// (./overlay-demos.tsx) open on top of the page, in the page's theme.
+// tests/dev-ui checks this page with axe, the keyboard and the layout
+// check at all six widths. The
 // sample text stands in for the translated strings each component takes as
 // props; like the rest of the gallery it is not translated.
 
@@ -446,7 +457,8 @@ export function ComponentGallery() {
         <p className={styles.muted}>
           The primitives in{" "}
           <code className={styles.code}>src/components/ui</code>, in every
-          variant and state.
+          variant and state. Dialogs, sheets, popovers, tooltips, menus and
+          toasts open on top of the page, in the page&apos;s theme.
         </p>
       </div>
       <ComponentSection title="Button" render={() => <ButtonDemos />} />
@@ -468,6 +480,16 @@ export function ComponentGallery() {
         title="Skeleton, Spinner and ProgressBar"
         render={() => <LoadingDemos />}
       />
+      <ComponentSection title="Dialog" render={() => <DialogDemos />} />
+      <ComponentSection title="Sheet" render={() => <SheetDemos />} />
+      <ComponentSection title="Popover" render={() => <PopoverDemos />} />
+      <ComponentSection title="Tooltip" render={() => <TooltipDemos />} />
+      <ComponentSection
+        title="DropdownMenu"
+        render={() => <DropdownMenuDemos />}
+      />
+      <ComponentSection title="Toast" render={() => <ToastDemos />} />
+      <GalleryToastRegion />
     </div>
   );
 }

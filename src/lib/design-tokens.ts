@@ -80,8 +80,14 @@ export const CONTRAST_REQUIREMENTS: readonly ContrastRequirement[] = [
   ...RISK_LEVELS.map((level) => `risk-${level}`).flatMap(tintedPair),
 ];
 
-/** Color tokens with no contrast requirement: purely decorative. */
-export const DECORATIVE_COLOR_TOKENS: readonly string[] = ["--color-border"];
+/**
+ * Color tokens with no contrast requirement: purely decorative. The
+ * backdrop dims the page behind a dialog; no text sits on it.
+ */
+export const DECORATIVE_COLOR_TOKENS: readonly string[] = [
+  "--color-border",
+  "--color-backdrop",
+];
 
 function withoutComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
