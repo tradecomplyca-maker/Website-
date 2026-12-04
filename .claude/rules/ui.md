@@ -37,7 +37,7 @@ Page layouts and the full component list are in `docs/UI.md`; these are the rule
 | Interaction to Next Paint | under 200 ms | Real-user monitoring in production (Lighthouse can't measure it) |
 | Search API response | under 300 ms at the 95th percentile | Load tests (task P10-06) |
 
-A pull request that breaks a Lighthouse budget fails.
+A pull request that breaks a Lighthouse budget fails. Lighthouse CI measures the pages listed in `lighthouserc.yml`; a pull request that adds a public page adds its URL there.
 
 - Images through `next/image`, AVIF or WebP, explicit sizes, lazy below the fold. Seller images are resized into fixed variants when uploaded and served from the `media` domain, not through Vercel image optimization, which bills per transformation.
 - Self-hosted fonts, two families at most, subset, `font-display: swap`.

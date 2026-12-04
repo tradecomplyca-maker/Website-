@@ -16,6 +16,28 @@ const localBaseURL = `http://localhost:${localPort}`;
 // When set, no local server is started.
 const externalBaseURL = optionalEnv("PLAYWRIGHT_BASE_URL");
 
+// Vercel's Protection Bypass for Automation secret, for testing a protected
+// preview deployment (CI's e2e-preview workflow). Only used with
+// PLAYWRIGHT_BASE_URL; the local server never gets it.
+const vercelBypassSecret = externalBaseURL
+  ? optionalEnv("VERCEL_AUTOMATION_BYPASS_SECRET")
+  : undefined;
+
+// Playwright sends these with every request the browser makes, to any
+// origin. That is safe while pages load nothing from other origins; once
+// they do (Stripe, Sentry, PostHog), scope the header to the deployment's
+// origin with a route in a shared fixture instead (D-021).
+const vercelBypassHeaders: Record<string, string> | undefined =
+  vercelBypassSecret
+    ? {
+        "x-vercel-protection-bypass": vercelBypassSecret,
+        // Vercel's documented setting for browser tests: it also sets a
+        // bypass cookie for the deployment, so later in-browser requests
+        // aren't challenged.
+        "x-vercel-set-bypass-cookie": "true",
+      }
+    : undefined;
+
 // Set to use an already installed Chromium when the browser revision bundled
 // with this @playwright/test version isn't installed.
 const chromiumExecutablePath = optionalEnv(
@@ -30,7 +52,10 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: externalBaseURL ?? localBaseURL,
-    trace: "on-first-retry",
+    // Traces record request headers, so none are kept while the bypass
+    // secret is in use.
+    trace: vercelBypassHeaders ? "off" : "on-first-retry",
+    ...(vercelBypassHeaders ? { extraHTTPHeaders: vercelBypassHeaders } : {}),
   },
   projects: [
     {

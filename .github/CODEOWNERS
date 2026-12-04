@@ -1,0 +1,24 @@
+# Code owners (P0-06a, D-021). The last matching pattern wins, so the explicit
+# lines below keep sensitive paths with the owner even if the default line
+# changes.
+#
+# No effect yet: code owners on a private repository need GitHub Pro or Team
+# (P0-06b), so today this file requests and requires no reviews. Requiring
+# code-owner review also needs a second person who can approve, because
+# GitHub doesn't let authors approve their own pull requests.
+
+# Everything
+* @tradecomplyca-maker
+
+# CI workflows, CODEOWNERS itself and other GitHub settings
+/.github/ @tradecomplyca-maker
+
+# Database migrations, row-level security and pgTAP tests
+/supabase/ @tradecomplyca-maker
+
+# Server-only code: payments, auth, crypto, scanning, storage
+/src/server/ @tradecomplyca-maker
+
+# Scan workers and the download Worker
+/workers/ @tradecomplyca-maker
+/edge/ @tradecomplyca-maker

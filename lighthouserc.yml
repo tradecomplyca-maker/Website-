@@ -1,0 +1,50 @@
+# Lighthouse CI: the performance budgets in .claude/rules/ui.md, checked on
+# every pull request. Any budget break fails the run (and the CI job).
+# Run `npm run build` first; `npm run lhci` serves that production build.
+ci:
+  collect:
+    # Not 3000 (a running `npm run dev`) or 3100 (Playwright), so a run never
+    # measures another local server by mistake.
+    startServerCommand: npm run start -- --port 3200
+    # Every public page; a pull request that adds one adds its URL here
+    # (ui.md). P10-03 checks the full set.
+    url:
+      - http://localhost:3200/
+    # Five runs; assertions use the median, which Lighthouse's variability
+    # guide finds twice as stable as a single run. Total Blocking Time swings
+    # with the host's CPU, so fewer runs fail pull requests at random.
+    numberOfRuns: 5
+    settings:
+      # Lighthouse's mobile defaults: an emulated mid-range phone on a
+      # throttled 4G connection, as the budgets in ui.md assume.
+      formFactor: mobile
+      throttlingMethod: simulate
+  # lhci's limits are inclusive: a value equal to the limit passes. For the
+  # three timings that boundary is never hit in practice, and a lower limit
+  # such as 199 ms would fail values that are under budget.
+  assert:
+    assertions:
+      largest-contentful-paint:
+        - error
+        - maxNumericValue: 2500
+          aggregationMethod: median
+      total-blocking-time:
+        - error
+        - maxNumericValue: 200
+          aggregationMethod: median
+      cumulative-layout-shift:
+        - error
+        - maxNumericValue: 0.1
+          aggregationMethod: median
+      # Bytes on the wire for every script on the page, response headers
+      # included; `next start` serves them gzipped. ui.md's "under 170 KB" is
+      # under 170,000 bytes.
+      resource-summary:script:size:
+        - error
+        - maxNumericValue: 169999
+          aggregationMethod: median
+  upload:
+    # Reports stay on this machine (and become a CI artifact); nothing goes to
+    # Lighthouse's public temporary storage.
+    target: filesystem
+    outputDir: .lighthouseci/reports

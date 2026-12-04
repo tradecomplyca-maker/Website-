@@ -11,6 +11,7 @@
 /test-results/
 /playwright-report/
 /blob-report/
+/.lighthouseci/
 /playwright/.cache/
 # Saved sign-in state holds session cookies and tokens
 /playwright/.auth/

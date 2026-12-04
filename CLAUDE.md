@@ -63,6 +63,7 @@ npm run format       # prettier --write
 npm run format:check # prettier --check
 npm test             # vitest
 npm run test:e2e     # playwright, against a fresh production build on port 3100
+npm run lhci         # Lighthouse CI performance budgets on port 3200; run `npm run build` first
 npm run db:types     # regenerate database types after a migration
 npm run seed:categories  # load docs/CATEGORIES.md into the categories table
 supabase start       # local database
