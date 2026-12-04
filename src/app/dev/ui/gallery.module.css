@@ -1,0 +1,155 @@
+/* Layout for the dev-only token gallery (P0-11). Tokens and logical
+   properties only, like every stylesheet in src/. */
+
+.page {
+  display: grid;
+  gap: calc(var(--spacing) * 10);
+  max-inline-size: var(--container-content);
+  margin-inline: auto;
+  padding-block: calc(var(--spacing) * 8);
+  padding-inline: calc(var(--spacing) * 4);
+}
+
+.intro {
+  display: grid;
+  gap: calc(var(--spacing) * 2);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: var(--font-weight-semibold);
+}
+
+.heading {
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: var(--font-weight-semibold);
+}
+
+.subheading {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: var(--font-weight-medium);
+}
+
+.muted {
+  color: var(--color-fg-muted);
+}
+
+/* Light and dark side by side when there is room, stacked on phones. */
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+  gap: calc(var(--spacing) * 6);
+}
+
+.theme,
+.section {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--spacing) * 4);
+  min-inline-size: 0;
+  padding: calc(var(--spacing) * 4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding-block: calc(var(--spacing) * 2);
+  padding-inline-end: calc(var(--spacing) * 3);
+  border-block-end: var(--border-width) solid var(--color-border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.table th {
+  font-weight: var(--font-weight-medium);
+}
+
+.swatch {
+  display: block;
+  inline-size: calc(var(--spacing) * 8);
+  block-size: calc(var(--spacing) * 8);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.sample {
+  display: inline-block;
+  padding-block: var(--spacing);
+  padding-inline: calc(var(--spacing) * 2);
+  border-radius: var(--radius);
+}
+
+/* A non-text contrast pair: a 2 px edge in the foreground color, the size
+   of the "Aa" text samples, so no 3:1 color is ever shown as text. */
+.edgeSample {
+  display: block;
+  inline-size: calc(var(--spacing) * 5);
+  block-size: calc(var(--spacing) * 5);
+  border: var(--focus-ring-width) solid;
+  border-radius: var(--radius);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 2);
+}
+
+.badge {
+  display: inline-flex;
+  padding-block: var(--spacing);
+  padding-inline: calc(var(--spacing) * 2);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: var(--font-weight-medium);
+}
+
+.stack {
+  display: grid;
+  gap: calc(var(--spacing) * 3);
+}
+
+.typeSample {
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  block-size: calc(var(--spacing) * 4);
+  background-color: var(--color-accent);
+  border-radius: var(--radius);
+}
+
+.box {
+  inline-size: calc(var(--spacing) * 24);
+  block-size: calc(var(--spacing) * 12);
+  background-color: var(--color-canvas);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--spacing) * 6);
+}
+
+.code {
+  font-family: var(--font-mono);
+}

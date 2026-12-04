@@ -1,5 +1,5 @@
 import { unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import nextConfig from "../../next.config";
 
@@ -41,5 +41,35 @@ describe("next.config", () => {
     });
 
     expect(response.headers.get("content-security-policy")).toBeNull();
+  });
+
+  it("runs every stylesheet through Tailwind's Turbopack loader", () => {
+    expect(nextConfig.turbopack?.rules?.["*.css"]).toEqual({
+      loaders: ["@tailwindcss/turbopack"],
+      as: "*.css",
+    });
+  });
+
+  describe("dev-only pages", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    });
+
+    it("are not pages in a production build", () => {
+      expect(nextConfig.pageExtensions).toEqual(["tsx", "ts"]);
+    });
+
+    it("are pages under next dev", async () => {
+      vi.stubEnv("NODE_ENV", "development");
+      vi.resetModules();
+      const { default: developmentConfig } = await import("../../next.config");
+
+      expect(developmentConfig.pageExtensions).toEqual([
+        "dev.tsx",
+        "tsx",
+        "ts",
+      ]);
+    });
   });
 });

@@ -1,0 +1,442 @@
+/*
+ * The global stylesheet and the one source of design tokens (P0-11, D-024).
+ *
+ * Every token is a CSS variable in this file, and every name Tailwind turns
+ * into utilities is in an `@theme` block (`bg-canvas`, `text-fg-muted`,
+ * `z-dialog`, `duration-fast`). `@theme static` keeps a token in the output
+ * even before a utility uses it, so `style` attributes, CSS Modules and the
+ * /dev/ui gallery can always reach it.
+ *
+ * Rules (also in .claude/rules/ui.md):
+ * - Hex values appear only in `--palette-*` declarations. Components use the
+ *   semantic `--color-*` tokens, never the palette, so both themes follow.
+ * - Every `--color-*` token is `light-dark(light value, dark value)`. The
+ *   value follows the element's `color-scheme`: the operating system's
+ *   preference, unless `data-theme="light"` or `"dark"` is set on `<html>`
+ *   (or on any element inside it, as the gallery does).
+ * - Flip a theme only with `data-theme`, never with Tailwind's `scheme-*`
+ *   utilities or a `color-scheme` of your own: the tokens are resolved only
+ *   on `:root` and `[data-theme]` (see the color values below), so native
+ *   controls would turn dark while every token stayed light.
+ * - Logical properties only (`margin-inline-start`, `inset-inline`), never
+ *   physical left and right, so right-to-left languages work (P0-13).
+ * - The z-index values are the `--z-index-*` scale and no others.
+ * - tests/unit/design-tokens.test.ts reads this file to check contrast,
+ *   token values and these rules; tests/e2e/design-tokens.spec.ts checks the
+ *   stylesheet the production build serves.
+ */
+
+/* Only `src/` holds class names. The dev-only gallery styles itself with its
+   own CSS module, so its classes never reach the production stylesheet. */
+@import "tailwindcss" source("..");
+@source not "../app/dev";
+
+/*
+ * `dark:` utilities follow the same rule as the color tokens: an explicit
+ * `data-theme` wins, otherwise the operating system's preference. A subtree
+ * may flip the theme of its parent once (light inside dark or dark inside
+ * light). Color tokens need no `dark:` variant; it is for the rare style
+ * that is not a color token, such as an image's neutral plate.
+ * `not-dark:` is not supported: Tailwind can't negate a variant with two
+ * branches, so it compiles to nothing, silently. Style the light case as
+ * the default and override it with `dark:`.
+ */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *):not(
+      :where(
+        [data-theme="dark"] [data-theme="light"],
+        [data-theme="dark"] [data-theme="light"] *
+      )
+    ) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:not(:where([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
+
+/*
+ * Palette. Neutral grays with a slight blue tint, one blue accent, and the
+ * four hues the risk and status colors need. Not utilities: nothing outside
+ * the semantic tokens below may use these.
+ */
+@theme static {
+  --palette-neutral-0: #ffffff;
+  --palette-neutral-50: #f6f7f9;
+  --palette-neutral-100: #edf0f3;
+  --palette-neutral-200: #dde1e7;
+  --palette-neutral-300: #c3c9d2;
+  --palette-neutral-400: #8b93a1;
+  --palette-neutral-500: #6a7280;
+  --palette-neutral-600: #525a67;
+  --palette-neutral-700: #3b424e;
+  --palette-neutral-800: #262b34;
+  --palette-neutral-900: #16191f;
+  --palette-neutral-950: #0d0f13;
+
+  --palette-accent-100: #e3edfc;
+  --palette-accent-300: #9bbdf5;
+  --palette-accent-400: #6d9ef0;
+  --palette-accent-500: #2a6bd8;
+  --palette-accent-600: #2361c6;
+  --palette-accent-700: #1c4fa5;
+  --palette-accent-950: #122140;
+
+  --palette-green-100: #e2f5e9;
+  --palette-green-300: #7fdda3;
+  --palette-green-800: #14613a;
+  --palette-green-950: #0e2a1b;
+
+  --palette-amber-100: #fcf1d2;
+  --palette-amber-300: #f5cd5b;
+  --palette-amber-800: #734e00;
+  --palette-amber-950: #2c2108;
+
+  --palette-orange-100: #fde8d7;
+  --palette-orange-300: #fbb27c;
+  --palette-orange-800: #9a3a0a;
+  --palette-orange-950: #33190b;
+
+  --palette-red-100: #fde6e5;
+  --palette-red-300: #fca5a2;
+  --palette-red-800: #a3231d;
+  --palette-red-950: #3a1414;
+}
+
+/*
+ * Semantic colors. Tailwind turns these names into utilities (`bg-canvas`,
+ * `text-fg-muted`, `border-border-strong`); `reference` keeps this block out
+ * of the output and `inline` makes each utility read the variable below
+ * directly. Tailwind's own palette is removed, so `bg-red-500` and other
+ * one-off colors don't exist.
+ */
+@theme inline reference {
+  --color-*: initial;
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface);
+  --color-fg: var(--color-fg);
+  --color-fg-muted: var(--color-fg-muted);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
+  --color-focus: var(--color-focus);
+  --color-link: var(--color-link);
+  --color-accent: var(--color-accent);
+  --color-accent-fg: var(--color-accent-fg);
+  --color-info-fg: var(--color-info-fg);
+  --color-info-bg: var(--color-info-bg);
+  --color-success-fg: var(--color-success-fg);
+  --color-success-bg: var(--color-success-bg);
+  --color-warning-fg: var(--color-warning-fg);
+  --color-warning-bg: var(--color-warning-bg);
+  --color-danger-fg: var(--color-danger-fg);
+  --color-danger-bg: var(--color-danger-bg);
+  --color-risk-low-fg: var(--color-risk-low-fg);
+  --color-risk-low-bg: var(--color-risk-low-bg);
+  --color-risk-medium-fg: var(--color-risk-medium-fg);
+  --color-risk-medium-bg: var(--color-risk-medium-bg);
+  --color-risk-high-fg: var(--color-risk-high-fg);
+  --color-risk-high-bg: var(--color-risk-high-bg);
+  --color-risk-blocked-fg: var(--color-risk-blocked-fg);
+  --color-risk-blocked-bg: var(--color-risk-blocked-bg);
+}
+
+/*
+ * The semantic color values: light-dark(light, dark), declared on the root
+ * and again on every element with a data-theme attribute. Lightning CSS
+ * (Next.js's CSS step) rewrites light-dark() for Safari 16.4 into variables
+ * that resolve where a token is declared, so a token declared only on the
+ * root would keep the root's theme inside a subtree that flips it.
+ */
+@layer theme {
+  :root,
+  [data-theme] {
+    /* Page background, and raised areas such as cards and table headers.
+       The dark page is near-black, never #000. */
+    --color-canvas: light-dark(
+      var(--palette-neutral-0),
+      var(--palette-neutral-950)
+    );
+    --color-surface: light-dark(
+      var(--palette-neutral-50),
+      var(--palette-neutral-900)
+    );
+
+    /* Text. */
+    --color-fg: light-dark(
+      var(--palette-neutral-900),
+      var(--palette-neutral-100)
+    );
+    --color-fg-muted: light-dark(
+      var(--palette-neutral-600),
+      var(--palette-neutral-400)
+    );
+
+    /* Dividers and card edges (decorative), and the edges of inputs and
+       other controls, which must stand out at 3:1. */
+    --color-border: light-dark(
+      var(--palette-neutral-200),
+      var(--palette-neutral-800)
+    );
+    --color-border-strong: light-dark(
+      var(--palette-neutral-500),
+      var(--palette-neutral-500)
+    );
+
+    /* The one accent: focus rings, links, primary actions. `accent`,
+       `focus` and `border-strong` are non-text colors (fills, focus rings,
+       control edges) and are checked at 3:1 only; text uses `fg`,
+       `fg-muted`, `link`, a `-fg` color, or `accent-fg` on `accent`. */
+    --color-focus: light-dark(
+      var(--palette-accent-600),
+      var(--palette-accent-400)
+    );
+    --color-link: light-dark(
+      var(--palette-accent-700),
+      var(--palette-accent-300)
+    );
+    --color-accent: light-dark(
+      var(--palette-accent-600),
+      var(--palette-accent-500)
+    );
+    --color-accent-fg: light-dark(
+      var(--palette-neutral-0),
+      var(--palette-neutral-0)
+    );
+
+    /* Status: text and icons (`-fg`) on their tint (`-bg`), on the canvas
+       or on a surface. `info` is the accent hue, far from the risk hues. */
+    --color-info-fg: light-dark(
+      var(--palette-accent-700),
+      var(--palette-accent-300)
+    );
+    --color-info-bg: light-dark(
+      var(--palette-accent-100),
+      var(--palette-accent-950)
+    );
+    --color-success-fg: light-dark(
+      var(--palette-green-800),
+      var(--palette-green-300)
+    );
+    --color-success-bg: light-dark(
+      var(--palette-green-100),
+      var(--palette-green-950)
+    );
+    --color-warning-fg: light-dark(
+      var(--palette-amber-800),
+      var(--palette-amber-300)
+    );
+    --color-warning-bg: light-dark(
+      var(--palette-amber-100),
+      var(--palette-amber-950)
+    );
+    --color-danger-fg: light-dark(
+      var(--palette-red-800),
+      var(--palette-red-300)
+    );
+    --color-danger-bg: light-dark(
+      var(--palette-red-100),
+      var(--palette-red-950)
+    );
+
+    /* Risk levels, fixed everywhere: low green, medium amber, high
+       orange, blocked red. Always shown with a text label, never color
+       alone. */
+    --color-risk-low-fg: light-dark(
+      var(--palette-green-800),
+      var(--palette-green-300)
+    );
+    --color-risk-low-bg: light-dark(
+      var(--palette-green-100),
+      var(--palette-green-950)
+    );
+    --color-risk-medium-fg: light-dark(
+      var(--palette-amber-800),
+      var(--palette-amber-300)
+    );
+    --color-risk-medium-bg: light-dark(
+      var(--palette-amber-100),
+      var(--palette-amber-950)
+    );
+    --color-risk-high-fg: light-dark(
+      var(--palette-orange-800),
+      var(--palette-orange-300)
+    );
+    --color-risk-high-bg: light-dark(
+      var(--palette-orange-100),
+      var(--palette-orange-950)
+    );
+    --color-risk-blocked-fg: light-dark(
+      var(--palette-red-800),
+      var(--palette-red-300)
+    );
+    --color-risk-blocked-bg: light-dark(
+      var(--palette-red-100),
+      var(--palette-red-950)
+    );
+  }
+}
+
+/* Sizes, layers and motion. */
+@theme static {
+  /* Type scale 12, 14, 16, 20, 24, 32 px, each with a line height on the
+     4 px grid. In rem, so text follows the browser's font size setting. */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 2.5rem;
+
+  /* Three weights at most. */
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  /* The 4 px grid: `p-1` is 4 px, `p-4` is 16 px. Use whole steps. */
+  --spacing: 0.25rem;
+
+  /* One corner radius (`rounded`); `rounded-full` stays for avatars. */
+  --radius-*: initial;
+  --radius: 0.5rem;
+
+  /* Tailwind's `border` utility is 1 px; this is that width for plain CSS. */
+  --border-width: 1px;
+
+  /* Focus outline, drawn outside the element. */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* Light shadows only. They barely show on the dark canvas, so an
+     elevated layer (dropdown, popover, dialog, toast) never relies on its
+     shadow alone: it also has a `border` and its own background. */
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.06);
+  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.1);
+
+  /* Tailwind's default breakpoints (docs/UI.md). */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+
+  /* Widest content column, 1200 px (`max-w-content`). */
+  --container-content: 75rem;
+
+  /* The only z-index values (docs/UI.md): `z-dropdown`, `z-dialog`, ... */
+  --z-index-base: 0;
+  --z-index-dropdown: 10;
+  --z-index-sticky: 20;
+  --z-index-header: 30;
+  --z-index-overlay: 40;
+  --z-index-dialog: 50;
+  --z-index-toast: 60;
+
+  /* Motion shows a change of state: 150 to 250 ms, easing out. None when the
+     user prefers reduced motion (see the base layer). */
+  --transition-duration-fast: 150ms;
+  --transition-duration-normal: 200ms;
+  --transition-duration-slow: 250ms;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --default-transition-duration: var(--transition-duration-fast);
+  --default-transition-timing-function: var(--ease-out);
+}
+
+/*
+ * Fonts. src/styles/fonts.ts self-hosts them with next/font and sets these
+ * variables on <html>; `inline` makes utilities use the font stacks
+ * directly, as the Next.js docs advise. The system fallbacks are listed
+ * here only (next/font adds Inter's metric-matched Arial face itself).
+ */
+@theme static inline {
+  --font-*: initial;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+}
+
+@layer base {
+  /* The operating system picks the theme unless data-theme overrides it.
+     Pages render per request, so a saved choice can be set on <html> by the
+     server, with no script and no flash of the wrong theme. */
+  :root {
+    color-scheme: light dark;
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  /* `background-color` and `color` keep the theme of the element that set
+     them, so an element that flips the theme sets its own. */
+  body,
+  [data-theme] {
+    background-color: var(--color-canvas);
+    color: var(--color-fg);
+  }
+
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Links are underlined, so they never rely on color alone (WCAG 1.4.1):
+     `--color-link` is only about 2:1 against body text. A navigation or
+     standalone link may drop it (`no-underline`) only where its position or
+     an icon already marks it as a link. Tailwind's reset removes both. */
+  a {
+    color: var(--color-link);
+    text-decoration-line: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* Tailwind's default placeholder, half the text color, is under 4.5:1 in
+     the light theme. */
+  ::placeholder {
+    color: var(--color-fg-muted);
+  }
+
+  /* The browser default, "bolder", would add a fourth weight. */
+  b,
+  strong {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
