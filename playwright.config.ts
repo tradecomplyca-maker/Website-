@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { securityTxtTestEnv } from "./tests/e2e/fixtures/security-txt-env";
+
 /** Reads an optional environment variable, treating an empty value as unset. */
 function optionalEnv(name: string): string | undefined {
   const value = process.env[name]?.trim();
@@ -75,6 +77,9 @@ export default defineConfig({
     ? undefined
     : {
         command: `npm run build && npm run start -- --port ${localPort}`,
+        // Added to the environment of both the build and the server, so the
+        // security.txt test reads a configured file.
+        env: securityTxtTestEnv,
         url: localBaseURL,
         reuseExistingServer: false,
         timeout: 180_000,

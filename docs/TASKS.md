@@ -169,7 +169,7 @@ Format: `ID` task · **needs:** task IDs · **done when:** the check that proves
 
 - [ ] P10-01 SEO: metadata per page, canonical links, hreflang, structured data, `sitemap.xml` from the database, `robots.txt`, 301 redirects on slug changes, and `noindex` on department and subcategory pages with fewer than 3 live listings · **needs:** P6-04.
 - [ ] P10-02 Link-preview images generated per listing · **needs:** P6-04.
-- [ ] P10-03 Performance: image pipeline, static rendering with revalidation · **needs:** P6-04 · **done when:** Lighthouse budgets in `CLAUDE.md` pass on all public pages.
+- [ ] P10-03 Performance: image pipeline, data caching with revalidation (pages render per request for the Content Security Policy nonce, D-023) · **needs:** P6-04 · **done when:** Lighthouse budgets in `CLAUDE.md` pass on all public pages.
 - [ ] P10-04 Accessibility to WCAG 2.2 AA: axe tests on key pages, a keyboard-only pass, screen-reader spot checks, accessibility statement · **needs:** P6-04.
 - [ ] P10-05 Visual regression tests for every key page at 375, 768 and 1280 px in light and dark mode, plus a final sweep that every page passes the P0-18 checks · **needs:** P10-04, P0-18.
 - [ ] P10-06 Load tests (k6) for search and checkout · **needs:** P4-04, P6-02.
