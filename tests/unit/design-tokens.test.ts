@@ -161,6 +161,7 @@ describe("color tokens", () => {
       "link",
       "accent",
       "accent-fg",
+      "backdrop",
       ...[
         ...STATUS_TONES,
         ...RISK_LEVELS.map((level) => `risk-${level}`),

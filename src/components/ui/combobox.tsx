@@ -22,6 +22,7 @@ import {
 } from "./field-styles";
 import { FormField, type FieldMessagesProps } from "./form-field";
 import { CheckIcon, ChevronDownIcon } from "./icons";
+import { FLOATING_LAYER_STYLE, useFloatingContainer } from "./overlay-layer";
 
 // A text field that searches a long list, such as the 41 departments
 // (docs/UI.md; D-028). Typing filters the list to the options that contain
@@ -100,6 +101,7 @@ export function Combobox({
     "Combobox",
   );
   const emptyText = requireText(noResultsLabel, "The Combobox noResultsLabel");
+  const container = useFloatingContainer();
 
   return (
     <AriaComboBox
@@ -142,10 +144,12 @@ export function Combobox({
         </div>
       </FormField>
       <Popover
+        // Like Tooltip (D-029): on the dropdown layer, and inside a Dialog
+        // or Sheet in its panel. The list is non-modal, so focus stays in
+        // the field and there is no full-screen element under it.
+        UNSTABLE_portalContainer={container}
+        style={FLOATING_LAYER_STYLE}
         className={LIST_POPOVER_CLASSES}
-        // React Aria sets a z-index of its own; the list sits on the
-        // dropdown layer of our scale (docs/UI.md, layout safety rules).
-        style={{ zIndex: "var(--z-index-dropdown)" }}
       >
         <ListBox
           className="grid gap-1 outline-none"

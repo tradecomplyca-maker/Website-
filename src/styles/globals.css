@@ -141,6 +141,7 @@
   --color-risk-high-bg: var(--color-risk-high-bg);
   --color-risk-blocked-fg: var(--color-risk-blocked-fg);
   --color-risk-blocked-bg: var(--color-risk-blocked-bg);
+  --color-backdrop: var(--color-backdrop);
 }
 
 /*
@@ -276,6 +277,14 @@
       var(--palette-red-100),
       var(--palette-red-950)
     );
+
+    /* The dimmed page behind a dialog or sheet (decorative, so it has no
+       contrast pair). Used at partial opacity (`bg-backdrop/60`), so the
+       page shows through darker in both themes. */
+    --color-backdrop: light-dark(
+      var(--palette-neutral-950),
+      var(--palette-neutral-950)
+    );
   }
 }
 
@@ -338,6 +347,18 @@
   /* Widest content column, 1200 px (`max-w-content`). */
   --container-content: 75rem;
 
+  /* Overlay widths (P0-12c, D-029): a centered dialog (`max-w-dialog`,
+     512 px), the side drawer a Sheet becomes on laptops and a popover
+     (`max-w-sheet`, 384 px), the toast stack (`max-w-toast`, 384 px) and a
+     tooltip (`max-w-tooltip`, 320 px). On laptops the
+     drawer opens at the inline start and toasts sit at the top inline end,
+     so the two together (49rem) always fit beside each other from the `lg`
+     breakpoint (64rem). */
+  --container-dialog: 32rem;
+  --container-sheet: 24rem;
+  --container-toast: 24rem;
+  --container-tooltip: 20rem;
+
   /* The only z-index values (docs/UI.md): `z-dropdown`, `z-dialog`, ... */
   --z-index-base: 0;
   --z-index-dropdown: 10;
@@ -395,7 +416,20 @@
     color: var(--color-fg);
   }
 
+  /* While toasts show, the toast region (src/components/ui/toast.tsx) sets
+     --toast-space-block-start (from `lg`, at the top) or
+     --toast-space-block-end (below `lg`, at the bottom) to the band of the
+     screen they cover. Focus moved with Tab and in-page links then scroll
+     what they reach out from under them (WCAG 2.4.11), and the end of every
+     page can scroll clear of them, so no submit or buy button stays hidden
+     (D-029). */
+  html {
+    scroll-padding-block: var(--toast-space-block-start, 0px)
+      var(--toast-space-block-end, 0px);
+  }
+
   body {
+    padding-block-end: var(--toast-space-block-end, 0px);
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
     -webkit-font-smoothing: antialiased;

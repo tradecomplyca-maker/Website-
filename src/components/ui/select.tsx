@@ -26,6 +26,10 @@ import {
 } from "./field-styles";
 import { FormField, type FieldMessagesProps } from "./form-field";
 import { CheckIcon, ChevronDownIcon } from "./icons";
+import {
+  FLOATING_LAYER_STYLE,
+  useModalPopoverContainer,
+} from "./overlay-layer";
 
 // A choice from a short list, such as a license (docs/UI.md; D-028). For a
 // long list a person searches, such as departments, use Combobox. React
@@ -105,6 +109,8 @@ export function Select({
     validationMessages,
     "Select",
   );
+  // Called before the read-only branch, as hooks must be.
+  const container = useModalPopoverContainer();
   const field = {
     label,
     description,
@@ -163,10 +169,13 @@ export function Select({
         </AriaButton>
       </FormField>
       <Popover
+        // Like Popover and DropdownMenu (D-029): on the dropdown layer, and
+        // in a container that declares the layer for the full-screen
+        // element React Aria puts under a modal list to catch clicks
+        // outside it; inside a Dialog or Sheet, in its panel.
+        UNSTABLE_portalContainer={container}
+        style={FLOATING_LAYER_STYLE}
         className={LIST_POPOVER_CLASSES}
-        // React Aria sets a z-index of its own; the list sits on the
-        // dropdown layer of our scale (docs/UI.md, layout safety rules).
-        style={{ zIndex: "var(--z-index-dropdown)" }}
       >
         <ListBox items={options} className="grid gap-1 outline-none">
           {(option) => (

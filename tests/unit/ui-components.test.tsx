@@ -24,6 +24,13 @@ import {
 import { Card } from "@/components/ui/card";
 import { Checkbox, CHECKBOX_BOX_CLASSES } from "@/components/ui/checkbox";
 import { Combobox } from "@/components/ui/combobox";
+import { Dialog, MODAL_PANEL_CLASSES } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  MENU_ITEM_TONE_CLASSES,
+  MENU_ITEM_TONES,
+} from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   FIELD_CONTROL_CLASSES,
@@ -41,14 +48,24 @@ import {
 import { CloseIcon } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/components/ui/link";
+import { FLOATING_LAYER_STYLE } from "@/components/ui/overlay-layer";
+import { Popover } from "@/components/ui/popover";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RadioGroup } from "@/components/ui/radio-group";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Sheet } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  ToastRegion,
+  TOAST_REGION_CLASSES,
+  TOAST_TONE_CLASSES,
+} from "@/components/ui/toast";
+import { TOAST_TONES, ToastQueue } from "@/components/ui/toast-queue";
+import { Tooltip } from "@/components/ui/tooltip";
 import { CONTRAST_REQUIREMENTS } from "@/lib/design-tokens";
 
 // The UI primitives (P0-12a, D-027): their variant classes, the props they
@@ -110,6 +127,8 @@ describe("UI component source rules", () => {
         "card.tsx",
         "checkbox.tsx",
         "combobox.tsx",
+        "dialog.tsx",
+        "dropdown-menu.tsx",
         "empty-state.tsx",
         "field-styles.ts",
         "file-upload.tsx",
@@ -117,14 +136,20 @@ describe("UI component source rules", () => {
         "icon-button.tsx",
         "input.tsx",
         "link.tsx",
+        "overlay-layer.ts",
+        "popover.tsx",
         "progress-bar.tsx",
         "radio-group.tsx",
         "select.tsx",
+        "sheet.tsx",
         "skeleton.tsx",
         "slider.tsx",
         "spinner.tsx",
         "switch.tsx",
         "textarea.tsx",
+        "toast-queue.ts",
+        "toast.tsx",
+        "tooltip.tsx",
       ]),
     );
   });
@@ -156,6 +181,27 @@ describe("UI component source rules", () => {
     ).toBeNull();
   });
 
+  it.each(UI_FILES)(
+    "%s puts every React Aria popover and tooltip on the dropdown layer, in the dialog's panel when inside one",
+    (file) => {
+      // Each opening tag, up to its closing `>` (no attribute holds one).
+      const layers =
+        code(file).match(/<(?:Aria)?(?:Popover|Tooltip)(?=[\s>])[^>]*>/g) ?? [];
+      const floating = [
+        "combobox.tsx",
+        "dropdown-menu.tsx",
+        "popover.tsx",
+        "select.tsx",
+        "tooltip.tsx",
+      ];
+      expect(layers.length > 0, file).toBe(floating.includes(file));
+      for (const tag of layers) {
+        expect(tag, file).toContain("style={FLOATING_LAYER_STYLE}");
+        expect(tag, file).toMatch(/\bUNSTABLE_portalContainer=\{/);
+      }
+    },
+  );
+
   it.each(UI_FILES)("%s uses only token classes", (file) => {
     const classes = code(file);
     // Physical left and right (logical properties only), raw z-index
@@ -163,6 +209,8 @@ describe("UI component source rules", () => {
     const forbidden = [
       /(?<![\w-])-?(?:ml|mr|pl|pr|left|right|border-l|border-r|rounded-l|rounded-r|rounded-tl|rounded-tr|rounded-bl|rounded-br|scroll-ml|scroll-mr|scroll-pl|scroll-pr)-[\w./[\]-]+/g,
       /(?<![\w-])(?:text-left|text-right|float-left|float-right)(?![\w-])/g,
+      // Physical corners, such as `rounded-t` (top left and top right).
+      /(?<![\w-])rounded-(?:t|b|l|r|tl|tr|bl|br)(?:-[\w./[\]-]+)?(?![\w-])/g,
       /(?<![\w-])-?z-(?:\d+|\[)/g,
       /(?<![\w-])-?(?:[mp][xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|bottom|start|end|size|[wh]|min-[wh]|max-[wh])-\d+\.\d+/g,
       /(?<![\w-])text-accent(?![\w-])/g,
@@ -508,6 +556,202 @@ describe("Badge, Card, Banner, EmptyState and Skeleton", () => {
       render(<Skeleton shape="text" lines={0} />).match(/py-1/g),
     ).toHaveLength(1);
     expect(render(<Skeleton shape="circle" size="lg" />)).toContain("size-16");
+  });
+});
+
+describe("overlays", () => {
+  const closeLabel = "Close";
+  const trigger = <Button>Open</Button>;
+
+  it("put menu item text only on backgrounds it is contrast-checked against", () => {
+    expect(Object.keys(MENU_ITEM_TONE_CLASSES)).toEqual([...MENU_ITEM_TONES]);
+    for (const tone of MENU_ITEM_TONES) {
+      const [foreground] = colors(MENU_ITEM_TONE_CLASSES[tone]).text;
+      // The menu's canvas, and the surface behind the focused item.
+      for (const background of ["--color-canvas", "--color-surface"]) {
+        expect(
+          isCheckedPair(foreground ?? "", background),
+          `${tone} on ${background}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it("put toast icons only on the canvas they are contrast-checked against", () => {
+    expect(Object.keys(TOAST_TONE_CLASSES)).toEqual([...TOAST_TONES]);
+    for (const tone of TOAST_TONES) {
+      const [icon] = colors(TOAST_TONE_CLASSES[tone]).text;
+      expect(isCheckedPair(icon ?? "", "--color-canvas"), tone).toBe(true);
+    }
+  });
+
+  it("make menu items at least 40 px tall, and 44 px on touch screens", () => {
+    const html = render(
+      <DropdownMenu trigger={trigger}>
+        <DropdownMenuItem id="edit">Edit</DropdownMenuItem>
+      </DropdownMenu>,
+    );
+    // Closed, the menu renders only its button; the item classes are in
+    // the source, checked here as the layout check can't see a closed menu.
+    expect(html).not.toContain('role="menu"');
+    const itemClasses = code("dropdown-menu.tsx");
+    expect(itemClasses).toMatch(/(?:^|[\s"])min-h-10\s/);
+    expect(itemClasses).toMatch(/\spointer-coarse:min-h-11\s/);
+  });
+
+  it("put every layer on the z-index scale", () => {
+    expect(FLOATING_LAYER_STYLE.zIndex).toBe("var(--z-index-dropdown)");
+    expect(TOAST_REGION_CLASSES).toMatch(/(?:^|\s)z-toast(?:\s|$)/);
+    const dialog = code("dialog.tsx");
+    expect(dialog).toMatch(/\sz-overlay\s/);
+    expect(dialog).toMatch(/\sz-dialog\s/);
+  });
+
+  it("keep Dialog and Sheet panels clear of the toasts' band", () => {
+    for (const classes of Object.values(MODAL_PANEL_CLASSES)) {
+      expect(classes).toContain("var(--toast-space-block-start,0px)");
+      expect(classes).toContain("var(--toast-space-block-end,0px)");
+    }
+  });
+
+  it("render only their button while closed", () => {
+    const cases: [string, ReactElement][] = [
+      [
+        "Dialog",
+        <Dialog
+          key="dialog"
+          trigger={trigger}
+          title="Rename"
+          closeLabel={closeLabel}
+        />,
+      ],
+      [
+        "Sheet",
+        <Sheet
+          key="sheet"
+          trigger={trigger}
+          title="Filters"
+          closeLabel={closeLabel}
+        />,
+      ],
+      [
+        "Popover",
+        <Popover key="popover" trigger={trigger} title="Medium risk">
+          <p>Details</p>
+        </Popover>,
+      ],
+      [
+        "DropdownMenu",
+        <DropdownMenu key="menu" trigger={trigger}>
+          <DropdownMenuItem id="edit">Edit</DropdownMenuItem>
+        </DropdownMenu>,
+      ],
+      [
+        "Tooltip",
+        <Tooltip key="tooltip" text="Adds it to a collection">
+          {trigger}
+        </Tooltip>,
+      ],
+    ];
+    for (const [name, element] of cases) {
+      const html = render(element);
+      expect(html, name).toMatch(/^<button[^>]*>/);
+      expect(html.match(/<button/g), name).toHaveLength(1);
+      expect(html, name).not.toMatch(/role="(?:dialog|menu|tooltip)"/);
+      expect(html, name).not.toContain("data-layout");
+    }
+  });
+
+  it("tell screen readers that the menu button opens a menu", () => {
+    const html = render(
+      <DropdownMenu trigger={trigger}>
+        <DropdownMenuItem id="edit">Edit</DropdownMenuItem>
+      </DropdownMenu>,
+    );
+    expect(html).toContain('aria-haspopup="true"');
+    expect(html).toContain('aria-expanded="false"');
+  });
+
+  it("render no toast region while no toast shows", () => {
+    expect(
+      render(
+        <ToastRegion
+          queue={new ToastQueue()}
+          label="Notifications"
+          closeLabel="Dismiss"
+        />,
+      ),
+    ).toBe("");
+  });
+
+  it("throw on empty text even while closed", () => {
+    const failures: [ReactElement, RegExp][] = [
+      [
+        <Dialog key="1" trigger={trigger} title=" " closeLabel={closeLabel} />,
+        /Dialog title is empty/,
+      ],
+      [
+        <Dialog key="2" trigger={trigger} title="Rename" closeLabel="" />,
+        /Dialog closeLabel is empty/,
+      ],
+      [
+        <Dialog
+          key="3"
+          trigger={trigger}
+          title="Rename"
+          description=" "
+          closeLabel={closeLabel}
+        />,
+        /Dialog description is empty/,
+      ],
+      [
+        <Dialog
+          key="alert"
+          role="alertdialog"
+          trigger={trigger}
+          title="Delete this listing?"
+          closeLabel={closeLabel}
+        />,
+        /alert Dialog needs a description/,
+      ],
+      [
+        <Sheet key="4" trigger={trigger} title="" closeLabel={closeLabel} />,
+        /Sheet title is empty/,
+      ],
+      [
+        <Popover key="5" trigger={trigger} title=" ">
+          <p>Details</p>
+        </Popover>,
+        /Popover title is empty/,
+      ],
+      [
+        <Tooltip key="7" text="">
+          {trigger}
+        </Tooltip>,
+        /Tooltip text is empty/,
+      ],
+      [
+        <ToastRegion
+          key="8"
+          queue={new ToastQueue()}
+          label=" "
+          closeLabel="Dismiss"
+        />,
+        /ToastRegion label is empty/,
+      ],
+      [
+        <ToastRegion
+          key="9"
+          queue={new ToastQueue()}
+          label="Notifications"
+          closeLabel=""
+        />,
+        /ToastRegion closeLabel is empty/,
+      ],
+    ];
+    for (const [element, message] of failures) {
+      expect(() => render(element)).toThrow(message);
+    }
   });
 });
 

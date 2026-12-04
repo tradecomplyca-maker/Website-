@@ -381,12 +381,12 @@ export default async function DesignTokenGalleryPage() {
         <ValueTable label="Layers" rows={zIndexes} />
       </Section>
 
-      <Section title="Breakpoints and content width">
+      <Section title="Breakpoints and widths">
         <ValueTable
-          label="Breakpoints and content width"
+          label="Breakpoints and widths"
           rows={[
             ...variablesWithPrefix(variables, "--breakpoint-"),
-            ...variablesWithPrefix(variables, "--container-content"),
+            ...variablesWithPrefix(variables, "--container-"),
           ]}
           unit={px}
         />

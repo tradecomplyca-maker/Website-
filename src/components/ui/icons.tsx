@@ -56,7 +56,10 @@ export function ChevronEndIcon({ className }: IconProps) {
   );
 }
 
-/** A chevron pointing down: a list opens below (Select, Combobox). */
+/**
+ * A chevron pointing down: a menu or a list opens below the button
+ * (DropdownMenu, Select, Combobox).
+ */
 export function ChevronDownIcon({ className }: IconProps) {
   return (
     <Icon className={className}>
