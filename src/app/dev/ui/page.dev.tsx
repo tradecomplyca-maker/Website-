@@ -18,13 +18,15 @@ import {
   type Theme,
 } from "@/lib/design-tokens";
 
+import { parseDepartments } from "../../../../tests/fixtures/departments";
 import { ComponentGallery } from "./component-gallery";
 import styles from "./gallery.module.css";
 
-// The design token and component gallery (P0-11, P0-12a): every token from
-// src/styles/globals.css, read from the file on each request, and every UI
-// primitive from src/components/ui (./component-gallery.tsx), in the light
-// and the dark theme side by side.
+// The design token and component gallery (P0-11, P0-12a, P0-12b): every
+// token from src/styles/globals.css, read from the file on each request,
+// and every UI primitive from src/components/ui (./component-gallery.tsx),
+// in the light and the dark theme side by side. The Combobox demo searches
+// the departments in docs/CATEGORIES.md, also read on each request.
 //
 // Development only. The `.dev.tsx` name makes it a route under `next dev`
 // and nothing at all in a production build (next.config.ts), so /dev/ui
@@ -38,6 +40,7 @@ export const metadata: Metadata = {
 };
 
 const STYLESHEET = path.join(process.cwd(), "src/styles/globals.css");
+const CATEGORIES = path.join(process.cwd(), "docs/CATEGORIES.md");
 
 const SPACING_STEPS = [1, 2, 3, 4, 6, 8, 12, 16];
 
@@ -156,6 +159,9 @@ export default async function DesignTokenGalleryPage() {
   if (process.env.NODE_ENV === "production") notFound();
 
   const stylesheet = await readFile(STYLESHEET, "utf8");
+  const departments = parseDepartments(await readFile(CATEGORIES, "utf8")).map(
+    ({ slug, name }) => ({ id: slug, label: name }),
+  );
   const variables = readThemeVariables(stylesheet);
   const colors = readColorTokens(stylesheet);
   const contrast = checkContrast(colors);
@@ -400,7 +406,7 @@ export default async function DesignTokenGalleryPage() {
         </p>
       </Section>
 
-      <ComponentGallery />
+      <ComponentGallery departments={departments} />
     </main>
   );
 }
