@@ -296,6 +296,50 @@ test.describe("security headers", () => {
     ).toEqual([]);
   });
 
+  // React Aria adds a <style> element at runtime and takes its nonce from a
+  // <meta name="csp-nonce"> tag that the root layout renders (D-027).
+  test("pages hand the nonce to client libraries through a hidden csp-nonce meta tag", async ({
+    page,
+  }) => {
+    await recordViolations(page);
+    const response = await page.goto("/");
+    const nonce = response
+      ?.headers()
+      ["content-security-policy"]?.match(/'nonce-([^']+)'/)?.[1];
+    expect(nonce).toBeTruthy();
+    await waitForHydration(page);
+
+    const meta = page.locator('head meta[name="csp-nonce"]');
+    await expect(meta).toHaveCount(1);
+    // The browser keeps the value in the element's property and hides it
+    // from the attribute, so CSS and markup injection can't read it.
+    expect(await meta.evaluate((element) => element.nonce)).toBe(nonce);
+    expect(await meta.getAttribute("nonce")).toBe("");
+    expect(await meta.getAttribute("content")).toBeNull();
+
+    // A style added the way React Aria adds it, with the meta tag's nonce,
+    // applies; the same style without it is blocked.
+    const applied = await page.evaluate(() => {
+      const add = (nonce: string | undefined, value: string) => {
+        const style = document.createElement("style");
+        if (nonce) style.nonce = nonce;
+        style.textContent = `body { --nonce-test: ${value}; }`;
+        document.head.append(style);
+        return getComputedStyle(document.body)
+          .getPropertyValue("--nonce-test")
+          .trim();
+      };
+      const metaNonce = document.querySelector<HTMLMetaElement>(
+        'meta[name="csp-nonce"]',
+      )?.nonce;
+      return { withNonce: add(metaNonce, "a"), without: add(undefined, "b") };
+    });
+    expect(applied).toEqual({ withNonce: "a", without: "a" });
+    await expect
+      .poll(() => violationsOf(page))
+      .toEqual([{ directive: "style-src-elem", blockedURI: "inline" }]);
+  });
+
   test("the policy blocks an injected inline script", async ({ page }) => {
     await recordViolations(page);
     await page.goto("/");

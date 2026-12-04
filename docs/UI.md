@@ -43,7 +43,7 @@ Automated tests run at 320, 375, 768, 1024, 1280 and 1920 px wide (task P0-18; s
 - Bottom bars and sheets respect the phone's safe areas (`env(safe-area-inset-*)`, with `viewport-fit=cover`).
 - Form inputs use at least 16 px text on phones so iPhones don't zoom in. Never disable pinch zoom.
 - Touch targets are at least 24 by 24 px everywhere and 44 by 44 px for primary actions on touch screens.
-- Nothing works only on hover. Hover effects sit inside `@media (hover: hover)`; everything else works by tap and keyboard.
+- Nothing works only on hover. Hover effects sit inside `@media (hover: hover)` (Tailwind's `hover:` variant does this) or use React Aria's `data-hovered` state (`data-hovered:`), which only a mouse or pen sets, never a tap; everything else works by tap and keyboard.
 - Every image, video and embed has a width and height or an `aspect-ratio`, so nothing jumps while loading.
 - Dialogs scroll inside themselves, lock the page behind them, and always keep the close button visible.
 - Text still fits at 200% browser zoom.
@@ -82,6 +82,8 @@ Stress content is in `tests/fixtures/stress-content.ts`: 60-character names (wit
 
 The light and dark runs at 375, 768 and 1280 px save full-page screenshots. CI uploads them as an artifact named for the pull request and run (`screenshots-pr-<number>-run-…`), keeps it 14 days and links it in the `e2e` job's summary; add the images to the pull request, which keeps them after the artifact expires. `npx playwright test --grep @responsive` makes the same files in `test-results/screenshots/` locally. Nothing is committed and there are no baseline images.
 
+The components on the development-only `/dev/ui` gallery are tested the same way by a second Playwright config, `playwright.dev-ui.config.ts`, which runs `next dev` on port 3300 because production builds leave the gallery out (D-027). `npm run test:e2e:dev-ui` checks, at all six widths: axe (WCAG 2.0, 2.1 and 2.2 A and AA) and the layout check in the light and dark themes, the layout with the pseudo-locale, that Tab reaches every control in order with a visible focus ring, that Enter and Space press a button and a loading button ignores repeat presses, that buttons are at least 44 px on touch screens and every other control at least 24 px, and that React Aria's injected style carries the page's nonce. CI runs it in the `e2e` job. It takes no screenshots.
+
 The 320 px run is a touch phone. WCAG 1.4.10's reference, a desktop browser at 400% zoom (320 × 256 px with a mouse and hover), isn't run yet (D-026); until it is, check hover styles and the header, bars and dialogs at that size by hand.
 
 ## Quality bar: professional, not cheesy
@@ -93,7 +95,7 @@ The reference is the restraint of products like Stripe's dashboard, Linear and G
 - Neutral palette with one accent color; color mostly carries meaning (risk, status, links).
 - Build hierarchy with size, weight and spacing, not boxes, borders and colors everywhere.
 - Show real product screenshots and seller content, never stock photos or generic AI art.
-- One icon set (Lucide) at one stroke weight, used sparingly and next to text labels.
+- One icon set (Lucide) at one stroke weight, used sparingly and next to text labels. Until a task adds an icon package (a new dependency, so ask first), the few icons the primitives need are drawn by hand in Lucide's style (24 px grid, 2 px stroke, round caps and joins) in `src/components/ui/icons.tsx` (D-027).
 - Align everything to the 4 px grid, with generous space between sections.
 - Specific, plain copy and real numbers, such as live counts from the database.
 - Motion only to show a change of state: 150 to 250 ms, ease-out, and none when the user prefers reduced motion.
@@ -122,7 +124,7 @@ The reference is the restraint of products like Stripe's dashboard, Linear and G
 
 ## Design review checklist (every pull request that changes the interface)
 
-1. Screenshots at 375, 768 and 1280 px, in light and dark mode, added to the pull request itself. CI takes them for the pages in `PAGES` (the screenshot artifact linked from the `e2e` job's summary, kept 14 days); screens outside `PAGES`, such as `/dev/ui` and signed-in pages, are taken by hand until they have their own tests.
+1. Screenshots at 375, 768 and 1280 px, in light and dark mode, added to the pull request itself. CI takes them for the pages in `PAGES` (the screenshot artifact linked from the `e2e` job's summary, kept 14 days); screens outside `PAGES`, such as `/dev/ui` (its dev-ui tests check it but take no screenshots) and signed-in pages, are taken by hand.
 2. The automatic overflow and overlap checks pass at all six test widths.
 3. The page passes with stress content: a 60-character name, 0 and 10,000 reviews, prices of $0 and $99,999.99, and the pseudo-locale that makes every string about 35% longer.
 4. A keyboard-only pass reaches and operates everything, with visible focus.
@@ -248,7 +250,17 @@ Threads list on the left, the open thread on the right (stacked on phones). Each
 
 ## Components
 
-All live in `src/components/ui` (primitives) or `src/components/features` (composed). Variants are set by props, never by restyling. A dev-only page at `/dev/ui` shows every component in every variant, in light and dark mode, for visual checks.
+All live in `src/components/ui` (primitives) or `src/components/features` (composed). Variants are set by props, never by restyling. A dev-only page at `/dev/ui` shows every component in every variant, in light and dark mode, for visual checks, and `npm run test:e2e:dev-ui` tests it (see "How the layout check works").
+
+How primitives are built (D-027):
+
+- One file per component, named in kebab case (`icon-button.tsx`). Variant names are exported lists (`BUTTON_VARIANTS`) with a class map per list, so tests can check every variant.
+- Server Components by default. Behavior that is easy to get wrong for keyboard, touch and screen reader users (pressing, links, focus, keyboard navigation, overlays, form controls) comes from React Aria (`react-aria-components`, imported by subpath such as `react-aria-components/Button`), styled only with token classes and its state attributes (`data-hovered:`, `data-pressed:`, `data-focus-visible:`, `data-disabled:`, `data-pending:`). A file that imports React Aria starts with `"use client"`, and no other file does. Lists and class maps that Server Components also need go in a separate file without the directive (`button-styles.ts`), because a Server Component that imports a constant from a client file gets a reference, not the value.
+- No hard-coded text: every visible or accessible string (labels, `aria-label`, alternative text, a loading button's "Saving", an external link's "(opens in a new tab)") is a prop the caller fills from the i18n messages. An empty one throws, because it is what screen readers announce.
+- `className` is for layout only (a margin, `w-full`), never colors or sizes.
+- Buttons and IconButtons are at least 44 by 44 px on touch screens (`pointer-coarse:`); every other control is at least 24 by 24 px, except links inside a sentence.
+- A loading Button keeps its focus, ignores every press and shows a spinner inside a progress bar named by `loadingLabel`, so screen readers hear "Saving Save" and that it is unavailable.
+- Breadcrumbs are a `nav` landmark around an ordered list; the current page is plain text with `aria-current="page"`, not a link.
 
 ### Primitives
 

@@ -153,3 +153,69 @@
 .code {
   font-family: var(--font-mono);
 }
+
+/* Components (P0-12a): one section per component, each with the light and
+   dark theme side by side like the tokens above. */
+
+.components {
+  display: grid;
+  gap: calc(var(--spacing) * 10);
+}
+
+.demo {
+  display: grid;
+  gap: calc(var(--spacing) * 3);
+  min-inline-size: 0;
+}
+
+.label {
+  color: var(--color-fg-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  min-inline-size: 0;
+}
+
+/* A column as narrow as a card in a phone's listing grid. Its sample text,
+   such as a seller's 60-character name, wraps like page text must. */
+.narrow {
+  display: grid;
+  gap: calc(var(--spacing) * 3);
+  max-inline-size: 20rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cardTitle {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* The gallery's classes aren't Tailwind utilities (globals.css skips this
+   folder), so the Skeleton sizes come from here. */
+.pictureSkeleton {
+  aspect-ratio: 16 / 10;
+  inline-size: 100%;
+}
+
+.grow {
+  flex: 1;
+}

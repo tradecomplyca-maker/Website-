@@ -18,11 +18,13 @@ import {
   type Theme,
 } from "@/lib/design-tokens";
 
+import { ComponentGallery } from "./component-gallery";
 import styles from "./gallery.module.css";
 
-// The design token gallery (P0-11): every token from src/styles/globals.css,
-// read from the file on each request, in the light and the dark theme side
-// by side. P0-12 adds every UI primitive here.
+// The design token and component gallery (P0-11, P0-12a): every token from
+// src/styles/globals.css, read from the file on each request, and every UI
+// primitive from src/components/ui (./component-gallery.tsx), in the light
+// and the dark theme side by side.
 //
 // Development only. The `.dev.tsx` name makes it a route under `next dev`
 // and nothing at all in a production build (next.config.ts), so /dev/ui
@@ -31,7 +33,7 @@ import styles from "./gallery.module.css";
 // few headings are not translated.
 
 export const metadata: Metadata = {
-  title: "Design tokens",
+  title: "Design tokens and components",
   robots: { index: false, follow: false },
 };
 
@@ -89,15 +91,40 @@ function ContrastSample({ result }: { result: ContrastResult }) {
   );
 }
 
+/**
+ * A table that scrolls sideways on a narrow screen. It takes focus, so
+ * keyboard users can scroll it too, and is named for screen readers.
+ */
+function ScrollBox({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      className={styles.scroll}
+    >
+      {children}
+    </div>
+  );
+}
+
 function ValueTable({
+  label,
   rows,
   unit,
 }: {
+  label: string;
   rows: [name: string, value: string][];
   unit?: (value: string) => string;
 }) {
   return (
-    <div className={styles.scroll}>
+    <ScrollBox label={label}>
       <table className={styles.table}>
         <thead>
           <tr>
@@ -119,7 +146,7 @@ function ValueTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollBox>
   );
 }
 
@@ -157,7 +184,7 @@ export default async function DesignTokenGalleryPage() {
         </h2>
 
         <h3 className={styles.subheading}>Colors</h3>
-        <div className={styles.scroll}>
+        <ScrollBox label={`Colors, ${theme} theme`}>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -185,10 +212,10 @@ export default async function DesignTokenGalleryPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollBox>
 
         <h3 className={styles.subheading}>Contrast</h3>
-        <div className={styles.scroll}>
+        <ScrollBox label={`Contrast, ${theme} theme`}>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -223,7 +250,7 @@ export default async function DesignTokenGalleryPage() {
                 ))}
             </tbody>
           </table>
-        </div>
+        </ScrollBox>
 
         <h3 className={styles.subheading}>Risk levels</h3>
         <ul className={styles.badges}>
@@ -265,7 +292,7 @@ export default async function DesignTokenGalleryPage() {
   return (
     <main className={styles.page}>
       <div className={styles.intro}>
-        <h1 className={styles.title}>Design tokens</h1>
+        <h1 className={styles.title}>Design tokens and components</h1>
         <p className={styles.muted}>
           Read from <code className={styles.code}>src/styles/globals.css</code>{" "}
           on every request. Development only: production builds answer 404.
@@ -336,6 +363,7 @@ export default async function DesignTokenGalleryPage() {
           ))}
         </div>
         <ValueTable
+          label="Border and focus ring widths"
           rows={[
             ...variablesWithPrefix(variables, "--border-width"),
             ...variablesWithPrefix(variables, "--focus-ring-"),
@@ -344,11 +372,12 @@ export default async function DesignTokenGalleryPage() {
       </Section>
 
       <Section title="Layers (z-index)">
-        <ValueTable rows={zIndexes} />
+        <ValueTable label="Layers" rows={zIndexes} />
       </Section>
 
       <Section title="Breakpoints and content width">
         <ValueTable
+          label="Breakpoints and content width"
           rows={[
             ...variablesWithPrefix(variables, "--breakpoint-"),
             ...variablesWithPrefix(variables, "--container-content"),
@@ -359,6 +388,7 @@ export default async function DesignTokenGalleryPage() {
 
       <Section title="Motion">
         <ValueTable
+          label="Motion"
           rows={[
             ...variablesWithPrefix(variables, "--transition-duration-"),
             ...variablesWithPrefix(variables, "--ease-"),
@@ -369,6 +399,8 @@ export default async function DesignTokenGalleryPage() {
           None when the user prefers reduced motion.
         </p>
       </Section>
+
+      <ComponentGallery />
     </main>
   );
 }

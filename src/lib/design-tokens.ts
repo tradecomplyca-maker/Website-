@@ -45,6 +45,19 @@ function tintedPair(name: string): ContrastRequirement[] {
 }
 
 /**
+ * Body text, links and the focus ring on a status tint, as inside a Banner
+ * (src/components/ui/banner.tsx).
+ */
+function onTint(tone: string): ContrastRequirement[] {
+  const background = `--color-${tone}-bg`;
+  return [
+    { foreground: "--color-fg", background, minimum: TEXT_CONTRAST },
+    { foreground: "--color-link", background, minimum: TEXT_CONTRAST },
+    { foreground: "--color-focus", background, minimum: UI_CONTRAST },
+  ];
+}
+
+/**
  * Every color pairing the interface uses, with the contrast it needs in both
  * themes. A new color token is added here; the unit tests fail for a token
  * that no requirement covers (only the decorative `--color-border` is
@@ -63,6 +76,7 @@ export const CONTRAST_REQUIREMENTS: readonly ContrastRequirement[] = [
   ...onEveryBackground("--color-focus", UI_CONTRAST),
   ...onEveryBackground("--color-border-strong", UI_CONTRAST),
   ...STATUS_TONES.flatMap(tintedPair),
+  ...STATUS_TONES.flatMap(onTint),
   ...RISK_LEVELS.map((level) => `risk-${level}`).flatMap(tintedPair),
 ];
 

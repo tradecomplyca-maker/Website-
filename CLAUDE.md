@@ -45,7 +45,7 @@ Why each choice was made is in `docs/DECISIONS.md`. Every vendor sits behind one
 | Analytics | PostHog, consent-aware (see `docs/EVENTS.md`) |
 | Monitoring | Sentry for errors and real-user Web Vitals; Better Stack for uptime, status page and on-call phone alerts |
 | DNS and bot protection | Cloudflare DNS and Registrar (auto-renew and lock on), Cloudflare Turnstile |
-| Styling | Tailwind CSS v4 through `@tailwindcss/turbopack`, with every design token in `src/styles/globals.css` (D-024); components in `src/components/ui` |
+| Styling | Tailwind CSS v4 through `@tailwindcss/turbopack`, with every design token in `src/styles/globals.css` (D-024); components in `src/components/ui`, built on React Aria (`react-aria-components`) for keyboard, focus and screen reader behavior (D-027) |
 | Validation | Zod, at every boundary |
 | Translations | next-intl; English first |
 | Runtime | Node.js LTS, npm; commit `package-lock.json` |
@@ -63,6 +63,7 @@ npm run format       # prettier --write
 npm run format:check # prettier --check
 npm test             # vitest
 npm run test:e2e     # playwright, against a fresh production build on port 3100
+npm run test:e2e:dev-ui   # playwright on /dev/ui under next dev (port 3300): axe, keyboard and layout checks of every UI primitive at all six widths
 npx playwright test --grep @responsive        # layout check and screenshots at all six widths
 npx playwright test --project=responsive-320  # one width (320, 375, 768, 1024, 1280 or 1920)
 npm run lhci         # Lighthouse CI performance budgets on port 3200; run `npm run build` first
@@ -98,7 +99,7 @@ src/
     .well-known/   RFC 8615 files such as security.txt; no locale segment
     dev/           development-only pages (`page.dev.tsx`), such as the /dev/ui token gallery; no locale segment, left out of production builds
   components/
-    ui/            design system: Button, Input, Card, Badge, Table, Dialog, Toast
+    ui/            design system: Button, Input, Card, Badge, Table, Dialog, Toast; one kebab-case file each, icons.tsx for the hand-drawn icons
     features/      composed components per area (listing-card, risk-badge, ...)
   emails/          React Email templates
   server/          server-only; never import from client components. One folder per concern:
@@ -124,7 +125,7 @@ docs/
   UI.md            page-by-page specs and the component list
   EVENTS.md        analytics events and their properties
   CATEGORIES.md    all 41 departments and 1,187 subcategories; source for the category seed
-tests/             unit/, e2e/ (shared helpers in e2e/support/) and fixtures/ (stress content)
+tests/             unit/, e2e/ (shared helpers in e2e/support/), dev-ui/ (the /dev/ui component tests, playwright.dev-ui.config.ts) and fixtures/ (stress content)
 ```
 
 ## Environment variables
