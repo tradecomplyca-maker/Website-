@@ -56,6 +56,35 @@ export function ChevronEndIcon({ className }: IconProps) {
   );
 }
 
+/** A chevron pointing down: a list opens below (Select, Combobox). */
+export function ChevronDownIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </Icon>
+  );
+}
+
+/** A check mark: a checked box or the chosen option in a list. */
+export function CheckIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M20 6 9 17l-5-5" />
+    </Icon>
+  );
+}
+
+/** An arrow rising out of a tray: add files (FileUpload). */
+export function UploadIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M12 15V3" />
+      <path d="m7 8 5-5 5 5" />
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    </Icon>
+  );
+}
+
 export function InfoIcon({ className }: IconProps) {
   return (
     <Icon className={className}>

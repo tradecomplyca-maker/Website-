@@ -23,11 +23,13 @@ import {
   formatCount,
   formatMoney,
 } from "../../../../tests/fixtures/stress-content";
+import { Demo } from "./demo";
+import { FormDemos } from "./form-demos";
 import styles from "./gallery.module.css";
 import { PendingButtonDemo } from "./pending-button-demo";
 
-// Every UI primitive from src/components/ui (P0-12a) in each variant and
-// state, in the light and the dark theme side by side, with the stress
+// Every UI primitive from src/components/ui (P0-12a, P0-12b) in each
+// variant and state, in the light and the dark theme side by side, with the stress
 // content from tests/fixtures/stress-content.ts. tests/dev-ui checks this
 // page with axe, the keyboard and the layout check at all six widths. The
 // sample text stands in for the translated strings each component takes as
@@ -75,21 +77,6 @@ function ComponentSection({
         ))}
       </div>
     </section>
-  );
-}
-
-function Demo({
-  label,
-  children,
-}: {
-  readonly label: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className={styles.demo}>
-      <p className={styles.label}>{label}</p>
-      {children}
-    </div>
   );
 }
 
@@ -438,7 +425,30 @@ function LoadingDemos() {
   );
 }
 
-export function ComponentGallery() {
+/** The Combobox demo's long list, read from docs/CATEGORIES.md by the page. */
+export interface GalleryDepartment {
+  readonly id: string;
+  readonly label: string;
+}
+
+const FORM_SECTIONS = [
+  ["Input", "input"],
+  ["Textarea", "textarea"],
+  ["Select", "select"],
+  ["Combobox", "combobox"],
+  ["Checkbox", "checkbox"],
+  ["RadioGroup", "radio"],
+  ["Switch", "switch"],
+  ["Slider", "slider"],
+  ["FileUpload", "file-upload"],
+  ["FormField and form errors", "form"],
+] as const;
+
+export function ComponentGallery({
+  departments,
+}: {
+  readonly departments: readonly GalleryDepartment[];
+}) {
   return (
     <div id="components" className={styles.components}>
       <div className={styles.intro}>
@@ -468,6 +478,15 @@ export function ComponentGallery() {
         title="Skeleton, Spinner and ProgressBar"
         render={() => <LoadingDemos />}
       />
+      {FORM_SECTIONS.map(([title, component]) => (
+        <ComponentSection
+          key={component}
+          title={title}
+          render={() => (
+            <FormDemos component={component} departments={departments} />
+          )}
+        />
+      ))}
     </div>
   );
 }
