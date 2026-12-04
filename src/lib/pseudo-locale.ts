@@ -6,10 +6,11 @@
 // stays plain was never translated (hard-coded).
 //
 // P0-13 registers it as the `en-XA` locale, with messages made from
-// `en.json` by pseudoLocalizeMessages(), in test and preview builds only:
-// never served to real users, listed in the language picker, the sitemap or
-// hreflang links. Until then, tests/e2e/support/pseudo-locale.ts applies it
-// to the text of a rendered page.
+// `en.json` by pseudoLocalizeMessages(), in test and preview builds only
+// (src/i18n/locales.ts, D-031): never served to real users, listed in the
+// language picker, the sitemap or hreflang links. Pages are tested at
+// /en-XA/...; tests/e2e/support/pseudo-locale.ts still applies it to the
+// text of the dev-only /dev/ui gallery, which has no locale.
 
 /** The locale code for pseudo-localized messages (Android and Chrome use it too). */
 export const PSEUDO_LOCALE = "en-XA";
@@ -385,8 +386,13 @@ export interface Messages {
   readonly [key: string]: string | Messages;
 }
 
-/** Pseudo-localizes every message in a messages object, keeping its keys. */
-export function pseudoLocalizeMessages(messages: Messages): Messages {
+/**
+ * Pseudo-localizes every message in a messages object, keeping its keys, so
+ * the result has the same shape as the input (`typeof en.json` stays typed).
+ */
+export function pseudoLocalizeMessages<T extends Messages>(messages: T): T {
+  // Object.fromEntries can't carry T's keys through, but every key is kept
+  // and every string stays a string, nested objects included.
   return Object.fromEntries(
     Object.entries(messages).map(([key, value]) => [
       key,
@@ -394,5 +400,5 @@ export function pseudoLocalizeMessages(messages: Messages): Messages {
         ? pseudoLocalize(value)
         : pseudoLocalizeMessages(value),
     ]),
-  );
+  ) as T;
 }

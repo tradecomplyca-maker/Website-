@@ -141,4 +141,53 @@ describe("next.config", () => {
       expect(process.env.SENTRY_CLI_NO_TELEMETRY).toBe("1");
     });
   });
+
+  describe("translations (D-031)", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    });
+
+    async function configWith(env: { VERCEL_ENV?: string; NODE_ENV?: string }) {
+      vi.stubEnv("VERCEL_ENV", env.VERCEL_ENV ?? "");
+      vi.stubEnv("NODE_ENV", env.NODE_ENV ?? "production");
+      vi.resetModules();
+      const { default: config } = await import("../../next.config");
+      return config;
+    }
+
+    it("never writes the pseudo-locale into a production build", async () => {
+      for (const env of [
+        { VERCEL_ENV: "production" },
+        { VERCEL_ENV: "production", NODE_ENV: "development" },
+        {},
+      ]) {
+        const config = await configWith(env);
+        expect(config.env?.I18N_PSEUDO_LOCALE, JSON.stringify(env)).toBe("");
+      }
+    });
+
+    it("writes it into preview and development builds", async () => {
+      for (const env of [
+        { VERCEL_ENV: "preview" },
+        { VERCEL_ENV: "development" },
+        { NODE_ENV: "development" },
+      ]) {
+        const config = await configWith(env);
+        expect(config.env?.I18N_PSEUDO_LOCALE, JSON.stringify(env)).toBe("1");
+      }
+    });
+
+    it("points next-intl at the request config and keeps the stylesheet loader", async () => {
+      const config = await configWith({ VERCEL_ENV: "production" });
+
+      expect(config.turbopack?.resolveAlias?.["next-intl/config"]).toBe(
+        "./src/i18n/request.ts",
+      );
+      expect(config.turbopack?.rules?.["*.css"]).toEqual({
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      });
+    });
+  });
 });
