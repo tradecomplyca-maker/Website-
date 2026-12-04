@@ -79,7 +79,7 @@ npx --yes --ignore-scripts --min-release-age=3 --package renovate@45.6.6 renovat
 
 ```
 src/
-  proxy.ts         Next.js 16 proxy (formerly middleware): locale routing and session refresh only
+  proxy.ts         Next.js 16 proxy (formerly middleware): the per-request CSP nonce, locale routing and session refresh only
   app/
     [locale]/      every page lives under the locale segment (next-intl)
       (public)/    home, search, d/[department], l/[slug], s/[seller]
@@ -93,12 +93,13 @@ src/
       webhooks/    stripe and other inbound webhooks
       v1/          public API: license check, listings, webhooks out
       internal/    signed callbacks from scan workers; not public
+    .well-known/   RFC 8615 files such as security.txt; no locale segment
   components/
     ui/            design system: Button, Input, Card, Badge, Table, Dialog, Toast
     features/      composed components per area (listing-card, risk-badge, ...)
   emails/          React Email templates
   server/          server-only; never import from client components. One folder per concern:
-                   auth, db, payments, scan, jobs, storage, email, ratelimit, analytics, sandbox, flags
+                   auth, db, payments, scan, jobs, storage, email, ratelimit, analytics, sandbox, flags, security
   lib/             pure shared helpers: money, dates, slugs
   schemas/         zod schemas shared by forms and API
   i18n/            messages/en.json (+ more languages later)
@@ -170,7 +171,8 @@ These files in `.claude/rules/` load when you read or edit matching files. Follo
 - A listing goes live only through a scan decision or an admin approval.
 - Check authorization on the server in every page, server action and route handler. `proxy.ts` is never the only check.
 - Server actions are public endpoints: validate input with zod and check permissions in each one.
-- Security headers on every response: strict Content Security Policy with nonces, HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `frame-ancestors 'none'` except on embeddable widgets.
+- Security headers on every response (D-023): a strict Content Security Policy with a per-request nonce from `src/proxy.ts`; HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` and `X-Frame-Options` from `next.config.ts`; all built in `src/server/security/headers.ts`. `frame-ancestors 'none'` except on embeddable widgets. The header scanner (`tests/e2e/security-headers.spec.ts`) fails CI when a header is missing or weaker; loosening it is changing this rule.
+- Pages render per request so each response carries its own nonce (the root layout calls `connection()`). Never make a page static (`force-static`, ISR); cache its data instead. Scripts from other origins load through a script that carries the nonce (`next/script` with `nonce`); `script-src` never gets `'unsafe-inline'` or host allowlists, and gets `'unsafe-eval'` only under `next dev`.
 - Uploads go directly to the private R2 `quarantine` bucket through presigned multipart URLs with size and type limits. Files move to the `delivery` bucket only after a passing scan.
 - Scheduled jobs and worker callbacks hit `/api/internal/*` only, signed with `CRON_SECRET` or `SCAN_WORKER_SECRET` and checked in constant time.
 - Scan workers never hold the Supabase secret key. They pull jobs, read `quarantine` and write `delivery` with a scoped R2 token, and post results to `/api/internal/scan-results`, signed with `SCAN_WORKER_SECRET`.

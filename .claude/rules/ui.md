@@ -41,7 +41,8 @@ A pull request that breaks a Lighthouse budget fails. Lighthouse CI measures the
 
 - Images through `next/image`, AVIF or WebP, explicit sizes, lazy below the fold. Seller images are resized into fixed variants when uploaded and served from the `media` domain, not through Vercel image optimization, which bills per transformation.
 - Self-hosted fonts, two families at most, subset, `font-display: swap`.
-- Public listing and department pages are statically rendered and revalidated when a listing changes. Personal pages are never cached.
+- Every page renders per request, because each response carries its own Content Security Policy nonce (D-023). Public listing and department pages read their data from a cache that is revalidated when a listing changes. Personal pages are never cached.
+- Every page a pull request adds or changes loads with zero Content Security Policy violations; add it to `tests/e2e/security-headers.spec.ts`.
 - Every hot-path query uses an index. No N+1 queries. Every list is paginated. Queries over 200 ms are logged.
 - No third-party scripts on checkout except Stripe.
 

@@ -129,8 +129,11 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # Builds the app and tests it on port 3100 (playwright.config.ts). The
-      # same suite runs against each Vercel preview in e2e-preview.yml.
-      - name: End-to-end tests against a local production build
+      # same suite runs against each Vercel preview in e2e-preview.yml. It
+      # includes the header scanner (tests/e2e/security-headers.spec.ts,
+      # P0-10): a missing or weakened security header or Content Security
+      # Policy, or a page with a policy violation, fails this job.
+      - name: End-to-end tests and header scan against a local production build
         run: npm run test:e2e
 
       - name: Upload the Playwright report
