@@ -111,7 +111,8 @@ src/
   lib/             pure shared helpers: money, dates, slugs, design-token parsing and contrast,
                    monitoring/ (browser-safe, not pure: shared Sentry settings and the scrubber, the build settings, and the SDK entry of the lazily loaded browser chunk)
   schemas/         zod schemas shared by forms and API
-  i18n/            messages/en.json (+ more languages later)
+  i18n/            next-intl (D-031): messages/en.json (+ more languages later), locales.ts (the public list and
+                   the en-XA pseudo-locale's build gate), routing.ts, request.ts, navigation.ts, direction.ts
   styles/          globals.css (Tailwind and every design token) and fonts.ts (the two self-hosted fonts)
 workers/           scan workers (Docker), deployed to Render
 edge/
@@ -148,7 +149,7 @@ Settled choices are in `docs/DECISIONS.md`; the ones marked **Confirm** get the 
 - Never trust prices, totals or entitlements sent by the browser; the server recomputes them. Full money rules load from `.claude/rules/payments.md`.
 - The Supabase secret key is used only inside `src/server`. Never in client bundles.
 - Row-level security on every table. Listing status, scan findings, payouts and purchases change only through server code.
-- Every user-facing string goes through i18n messages. No hard-coded text.
+- Every user-facing string goes through i18n messages. No hard-coded text. The language picker, sitemap and `hreflang` links list only `PUBLIC_LOCALES`; the `en-XA` pseudo-locale never reaches production (D-031).
 - Sanitize all seller-supplied text before rendering. No `dangerouslySetInnerHTML` without the sanitizer.
 - Store dates in UTC; show them in the user's time zone.
 - Categories come from the `categories` table, never hard-coded.

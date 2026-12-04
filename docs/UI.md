@@ -48,12 +48,12 @@ Automated tests run at 320, 375, 768, 1024, 1280 and 1920 px wide (task P0-18; s
 - Dialogs scroll inside themselves, lock the page behind them, and always keep the close button visible.
 - Popovers, menus and tooltips open above or below their button, never beside it, where a phone has no room for them.
 - Text still fits at 200% browser zoom.
-- Use logical CSS properties (`margin-inline-start`, not `margin-left`) so right-to-left languages work without rework.
+- Use logical CSS properties (`margin-inline-start`, not `margin-left`) so right-to-left languages work without rework. The root layout sets `<html dir>` from the locale (`src/i18n/direction.ts`), and React Aria's `I18nProvider` gives its components the same direction (D-031).
 - Body text lines stay between 60 and 80 characters wide.
 
 ### How the layout check works
 
-`tests/e2e/layout.spec.ts` opens every page in its `PAGES` list at the six test widths, in the light and dark themes and with the pseudo-locale, and calls `expectLayoutSafe(page)` from `tests/e2e/support/layout.ts` (D-026). The check waits for fonts and transitions, measures the page at the top and scrolled to the end, and fails with the offending elements named. The phone and tablet widths are touch screens; the desktop widths show classic scroll bars, which take about 15 px of the width, as on Windows. A pull request that adds a page adds it to `PAGES`.
+`tests/e2e/layout.spec.ts` opens every page in its `PAGES` list at the six test widths, in the light and dark themes and at its `en-XA` pseudo-locale address (`/en-XA`, `/en-XA/sell`; D-031), and calls `expectLayoutSafe(page)` from `tests/e2e/support/layout.ts` (D-026). The check waits for fonts and transitions, measures the page at the top and scrolled to the end, and fails with the offending elements named. The phone and tablet widths are touch screens; the desktop widths show classic scroll bars, which take about 15 px of the width, as on Windows. A pull request that adds a page adds it to `PAGES`.
 
 | Rule | Fails when |
 | --- | --- |
@@ -79,7 +79,7 @@ Boxes may touch; 0.5 px is allowed for rounding, so a 321 px element at 320 px f
 
 Decorative parts marked `aria-hidden="true"` don't count as content.
 
-Stress content is in `tests/fixtures/stress-content.ts`: 60-character names (with spaces, one unbroken word, and all W's), a long URL and a hash, 0 and 10,000 reviews, and $0.00 and $99,999.99 formatted from integer cents. The pseudo-locale (`src/lib/pseudo-locale.ts`) makes every string about 35% longer, accented and in brackets, with placeholders and tags unchanged: "Buy now" becomes "[Bûý ñöw on]". Brackets that are cut off or text in plain English show a string that is clipped or not translated.
+Stress content is in `tests/fixtures/stress-content.ts`: 60-character names (with spaces, one unbroken word, and all W's), a long URL and a hash, 0 and 10,000 reviews, and $0.00 and $99,999.99 formatted from integer cents. The pseudo-locale (`src/lib/pseudo-locale.ts`) makes every string about 35% longer, accented and in brackets, with placeholders and tags unchanged: "Buy now" becomes "[Bûý ñöw on]". Brackets that are cut off or text in plain English show a string that is clipped or not translated. Test and preview builds serve it as the `en-XA` locale, with messages made from `en.json` (D-031), so the pseudo-locale layout test visits each page there, and it also fails on any text, page title, `aria-label`, `alt`, `title` or `placeholder` left outside the brackets (text marked `translate="no"`, such as code, is skipped). The gallery has no locale, so its tests still rewrite the rendered text with `applyPseudoLocale()`.
 
 The light and dark runs at 375, 768 and 1280 px save full-page screenshots. CI uploads them as an artifact named for the pull request and run (`screenshots-pr-<number>-run-…`), keeps it 14 days and links it in the `e2e` job's summary; add the images to the pull request, which keeps them after the artifact expires. `npx playwright test --grep @responsive` makes the same files in `test-results/screenshots/` locally. Nothing is committed and there are no baseline images.
 
