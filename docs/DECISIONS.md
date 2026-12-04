@@ -25,6 +25,16 @@ Decisions marked **Confirm** were made during planning on the owner's request; t
 
 ## Decided
 
+### D-019 Encrypt sensitive fields in the app, on top of storage encryption
+- Date: 2026-12-04
+- Decided by: owner
+- Task: P1-13
+- Decision: sensitive personal fields, tax details and stored third-party tokens are encrypted by our own code (AES-256-GCM, Node's built-in crypto) before they reach Postgres, with versioned keys held only in server environment settings. Everything else relies on the encryption Supabase, R2 and HTTPS already provide. One copy of the code and data, no separate unencrypted version.
+- Options considered: rely on storage encryption only; Postgres pgcrypto or Supabase Vault (keys sit next to the data); encrypting the source code or keeping encrypted and unencrypted copies (breaks builds, doubles upkeep, the plain copy stays the weak point).
+- Why: a leaked database dump or backup stays unreadable for the most sensitive fields, while normal columns stay simple to query.
+- Revisit when: a company buyer or regulator requires a managed key service (KMS/HSM), or searching encrypted fields needs more than exact-match blind indexes.
+- Replaces: none
+
 ### D-018 Seller funds stay in Stripe until the refund window ends
 - Date: 2026-12-04 · Decided by: owner · Task: P4-04, P4-06
 - Decision: confirms D-003. Each seller's share stays in the platform's Stripe balance until the refund window closes, then transfers. The platform never holds card data. The lawyer confirms this before launch.

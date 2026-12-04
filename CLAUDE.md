@@ -174,6 +174,7 @@ These files in `.claude/rules/` load when you read or edit matching files. Follo
 - Rate limits on every API route.
 - Scanners run isolated; their outbound requests go through an allowlist only.
 - Card data never touches our servers. Use Stripe Checkout or Elements.
+- Sensitive personal fields, tax details and stored third-party tokens are encrypted in the app with `src/server/crypto` before they reach the database (D-019, P1-13). Decrypt only in server code that needs the value; never log or send decrypted values to Sentry or analytics.
 - Use test keys only. Live keys are never in the repo or in this environment.
 
 ## Definition of done
