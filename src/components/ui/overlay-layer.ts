@@ -6,9 +6,10 @@ import {
   type CSSProperties,
 } from "react";
 
-// Where floating content (Popover, DropdownMenu, Tooltip) renders, and on
-// which layer (P0-12c, D-029). Imported only by client components; it
-// imports no React Aria itself, so it carries no "use client" directive.
+// Where floating content (Popover, DropdownMenu, Tooltip, and the lists of
+// Select and Combobox) renders, and on which layer (P0-12c, D-029).
+// Imported only by client components; it imports no React Aria itself, so
+// it carries no "use client" directive.
 
 /**
  * Inside a Dialog or Sheet: an element in the dialog's panel that floating
@@ -29,16 +30,19 @@ export const FLOATING_LAYER_STYLE: CSSProperties = {
   zIndex: "var(--z-index-dropdown)",
 };
 
-/** Where non-modal floating content (a Tooltip) renders: in the open dialog, or at the end of `<body>`. */
+/**
+ * Where non-modal floating content (a Tooltip, a Combobox's list) renders:
+ * in the open dialog, or at the end of `<body>`.
+ */
 export function useFloatingContainer(): Element | undefined {
   return useContext(FloatingContainerContext) ?? undefined;
 }
 
 /**
- * Where a modal popover (Popover, DropdownMenu) renders. React Aria shows a
- * modal popover above an invisible, full-screen `position: fixed` element
- * that catches clicks outside it, and gives that element no way to add
- * attributes. Inside a dialog it renders into the dialog's panel, which
+ * Where a modal popover (Popover, DropdownMenu, a Select's list) renders.
+ * React Aria shows a modal popover above an invisible, full-screen
+ * `position: fixed` element that catches clicks outside it, and gives that
+ * element no way to add attributes. Inside a dialog it renders into the dialog's panel, which
  * declares `data-layout="dialog"`. On the page it renders into a container
  * of its own at the end of `<body>`, appended while the component is
  * mounted, which declares the same layer, as the layout check asks of every

@@ -412,12 +412,16 @@ async function measureLayout(options: MeasureOptions): Promise<Measured> {
   }
 
   // ---- Layers ---------------------------------------------------------------
+  // A pinned box that shows nothing, such as the visually hidden native
+  // select React Aria keeps for a Select's form value and validation, is
+  // not a layer.
   const unmarkedPinned = elements
     .filter((element) => {
       const { position } = styleOf(element);
       return (
         (position === "fixed" || position === "sticky") &&
-        element.closest(layerSelector) === null
+        element.closest(layerSelector) === null &&
+        showsSomething(toBox(element.getBoundingClientRect()))
       );
     })
     .map(describe);

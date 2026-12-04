@@ -219,3 +219,12 @@
 .grow {
   flex: 1;
 }
+
+/* Form controls (P0-12b): the submit demo's fields, one under another, no
+   wider than a form column. */
+.form {
+  display: grid;
+  gap: calc(var(--spacing) * 6);
+  max-inline-size: 32rem;
+  min-inline-size: 0;
+}

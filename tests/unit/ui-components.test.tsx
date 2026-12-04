@@ -22,6 +22,8 @@ import {
   buttonClassName,
 } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
+import { Checkbox, CHECKBOX_BOX_CLASSES } from "@/components/ui/checkbox";
+import { Combobox } from "@/components/ui/combobox";
 import { Dialog, MODAL_PANEL_CLASSES } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -31,17 +33,32 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
+  FIELD_CONTROL_CLASSES,
+  FIELD_ERROR_CLASSES,
+  FIELD_HINT_CLASSES,
+  FIELD_LABEL_CLASSES,
+  LIST_OPTION_CLASSES,
+  LIST_POPOVER_CLASSES,
+} from "@/components/ui/field-styles";
+import { FileUpload, type FileUploadProps } from "@/components/ui/file-upload";
+import {
   IconButton,
   ICON_BUTTON_SIZE_CLASSES,
 } from "@/components/ui/icon-button";
 import { CloseIcon } from "@/components/ui/icons";
+import { Input } from "@/components/ui/input";
 import { Link } from "@/components/ui/link";
 import { FLOATING_LAYER_STYLE } from "@/components/ui/overlay-layer";
 import { Popover } from "@/components/ui/popover";
 import { ProgressBar } from "@/components/ui/progress-bar";
+import { RadioGroup } from "@/components/ui/radio-group";
+import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet } from "@/components/ui/sheet";
+import { Slider } from "@/components/ui/slider";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import {
   ToastRegion,
   TOAST_REGION_CLASSES,
@@ -108,17 +125,28 @@ describe("UI component source rules", () => {
         "breadcrumbs.tsx",
         "button.tsx",
         "card.tsx",
+        "checkbox.tsx",
+        "combobox.tsx",
         "dialog.tsx",
         "dropdown-menu.tsx",
         "empty-state.tsx",
+        "field-styles.ts",
+        "file-upload.tsx",
+        "form-field.tsx",
         "icon-button.tsx",
+        "input.tsx",
         "link.tsx",
         "overlay-layer.ts",
         "popover.tsx",
         "progress-bar.tsx",
+        "radio-group.tsx",
+        "select.tsx",
         "sheet.tsx",
         "skeleton.tsx",
+        "slider.tsx",
         "spinner.tsx",
+        "switch.tsx",
+        "textarea.tsx",
         "toast-queue.ts",
         "toast.tsx",
         "tooltip.tsx",
@@ -152,6 +180,27 @@ describe("UI component source rules", () => {
       file,
     ).toBeNull();
   });
+
+  it.each(UI_FILES)(
+    "%s puts every React Aria popover and tooltip on the dropdown layer, in the dialog's panel when inside one",
+    (file) => {
+      // Each opening tag, up to its closing `>` (no attribute holds one).
+      const layers =
+        code(file).match(/<(?:Aria)?(?:Popover|Tooltip)(?=[\s>])[^>]*>/g) ?? [];
+      const floating = [
+        "combobox.tsx",
+        "dropdown-menu.tsx",
+        "popover.tsx",
+        "select.tsx",
+        "tooltip.tsx",
+      ];
+      expect(layers.length > 0, file).toBe(floating.includes(file));
+      for (const tag of layers) {
+        expect(tag, file).toContain("style={FLOATING_LAYER_STYLE}");
+        expect(tag, file).toMatch(/\bUNSTABLE_portalContainer=\{/);
+      }
+    },
+  );
 
   it.each(UI_FILES)("%s uses only token classes", (file) => {
     const classes = code(file);
@@ -703,5 +752,533 @@ describe("overlays", () => {
     for (const [element, message] of failures) {
       expect(() => render(element)).toThrow(message);
     }
+  });
+});
+
+/** The opening tag of the first element matching `pattern`, such as `/<input[^>]*>/`. */
+function tag(html: string, pattern: RegExp): string {
+  const match = pattern.exec(html);
+  if (match === null) throw new Error(`No element matches ${pattern}`);
+  return match[0];
+}
+
+function attribute(openingTag: string, name: string): string | undefined {
+  return new RegExp(`\\s${name}="([^"]*)"`).exec(openingTag)?.[1];
+}
+
+/** The text inside the element with this id, without its tags. */
+function textOf(html: string, id: string): string {
+  const at = html.indexOf(`id="${id}"`);
+  if (at === -1) throw new Error(`No element has the id ${id}`);
+  const start = html.lastIndexOf("<", at);
+  const name = /^<([a-z]+)/.exec(html.slice(start))?.[1] ?? "";
+  let depth = 0;
+  const pattern = new RegExp(`<(/?)${name}[\\s>]`, "g");
+  pattern.lastIndex = start;
+  for (let match = pattern.exec(html); match; match = pattern.exec(html)) {
+    depth += match[1] === "/" ? -1 : 1;
+    if (depth === 0) {
+      return html
+        .slice(start, match.index)
+        .replace(/<[^>]*>/g, "")
+        .trim();
+    }
+  }
+  throw new Error(`The element with the id ${id} is not closed`);
+}
+
+/**
+ * The ids in one of a control's ID-reference attributes. On the server,
+ * React Aria also lists the ids of help text and errors a field might show,
+ * and drops the missing ones once the page runs (tests/dev-ui checks the
+ * running page), so only ids that are in the markup count here.
+ */
+function references(html: string, control: RegExp, name: string): string[] {
+  const ids = attribute(tag(html, control), name) ?? "";
+  return ids
+    .split(" ")
+    .filter((id) => id !== "" && html.includes(`id="${id}"`));
+}
+
+/** The texts of the elements a control's `aria-describedby` points to, in order. */
+function descriptions(html: string, control: RegExp): string[] {
+  return references(html, control, "aria-describedby").map((id) =>
+    textOf(html, id),
+  );
+}
+
+/** The control's accessible name from `aria-labelledby`; an id of the control itself reads its `aria-label`. */
+function labelOf(html: string, control: RegExp): string {
+  const self = tag(html, control);
+  return references(html, control, "aria-labelledby")
+    .map((id) =>
+      attribute(self, "id") === id
+        ? (attribute(self, "aria-label") ?? "")
+        : textOf(html, id),
+    )
+    .join(" ");
+}
+
+const LICENSES = [
+  { id: "mit", label: "MIT" },
+  { id: "apache-2", label: "Apache 2.0" },
+];
+
+const UPLOAD_PROPS: FileUploadProps = {
+  label: "Files",
+  instructions: "Drag files here, or",
+  chooseLabel: "Choose files",
+  dropLabel: "Drop files",
+  limits: "ZIP, up to 500 MB each",
+  rejectionMessage: ({ fileName }) => `${fileName} can't be added.`,
+  fileListLabel: "Added files",
+  removeLabel: (fileName) => `Remove ${fileName}`,
+  accept: [".zip"],
+  maxFileSize: 500_000_000,
+  files: [],
+};
+
+describe("form field classes", () => {
+  it("put field text only on backgrounds it is contrast-checked against", () => {
+    for (const classes of [
+      FIELD_LABEL_CLASSES,
+      FIELD_HINT_CLASSES,
+      FIELD_ERROR_CLASSES,
+      FIELD_CONTROL_CLASSES,
+      LIST_OPTION_CLASSES,
+    ]) {
+      const [foreground] = colors(classes).text;
+      for (const background of ["--color-canvas", "--color-surface"]) {
+        expect(
+          isCheckedPair(foreground ?? "", background),
+          `${foreground} on ${background}`,
+        ).toBe(true);
+      }
+    }
+    // A checked box's mark is accent-fg on the accent.
+    expect(colors(CHECKBOX_BOX_CLASSES).text).toEqual(["--color-accent-fg"]);
+    expect(colors(LIST_POPOVER_CLASSES).background).toEqual(["--color-canvas"]);
+  });
+
+  it("draw control edges in border-strong, checked at 3:1, and errors in danger-fg", () => {
+    expect(FIELD_CONTROL_CLASSES).toContain("border-border-strong");
+    expect(FIELD_CONTROL_CLASSES).toContain("data-invalid:border-danger-fg");
+    expect(CHECKBOX_BOX_CLASSES).toContain("border-border-strong");
+    expect(CHECKBOX_BOX_CLASSES).toContain(
+      "group-data-invalid:border-danger-fg",
+    );
+  });
+
+  it("make text controls and list options at least 40 px, and 44 px on touch screens", () => {
+    for (const classes of [FIELD_CONTROL_CLASSES, LIST_OPTION_CLASSES]) {
+      expect(classes).toMatch(/(?:^|\s)min-h-10(?:\s|$)/);
+      expect(classes).toMatch(/(?:^|\s)pointer-coarse:min-h-11(?:\s|$)/);
+    }
+  });
+
+  it("keep 16 px text in text controls, so phones don't zoom in on focus", () => {
+    expect(FIELD_CONTROL_CLASSES).toMatch(/(?:^|\s)text-base(?:\s|$)/);
+  });
+});
+
+describe("Input and Textarea", () => {
+  it("label the field and tie the help text, the error and the count to it, in that order", () => {
+    const html = render(
+      <Input
+        label="Listing name"
+        description="Shown on the listing card."
+        errorMessage="That name is taken."
+        characterCount={(count) => `${count} of 60 characters`}
+        defaultValue="Invoice parser"
+      />,
+    );
+    const input = /<input[^>]*>/;
+    expect(labelOf(html, input)).toBe("Listing name");
+    expect(descriptions(html, input)).toEqual([
+      "Shown on the listing card.",
+      "That name is taken.",
+      "14 of 60 characters",
+    ]);
+    expect(attribute(tag(html, input), "aria-invalid")).toBe("true");
+    // The error has an icon, not only a color.
+    expect(html).toMatch(/text-danger-fg[^"]*"[^>]*><span[^>]*><svg/);
+    // The label sits above the field.
+    expect(html.indexOf("Listing name")).toBeLessThan(html.indexOf("<input"));
+  });
+
+  it("show no error and no aria-invalid until there is one", () => {
+    const html = render(
+      <Input
+        label="Listing name"
+        isRequired
+        validationMessages={{ valueMissing: "Enter a name." }}
+      />,
+    );
+    expect(attribute(tag(html, /<input[^>]*>/), "aria-invalid")).toBe(
+      undefined,
+    );
+    expect(html).not.toContain("Enter a name.");
+    expect(html).not.toContain('slot="errorMessage"');
+  });
+
+  it("refuse a constraint without its translated message, and an empty label", () => {
+    expect(() => render(<Input label="Name" isRequired />)).toThrow(
+      "The Input has no validation message for valueMissing.",
+    );
+    expect(() =>
+      render(
+        <Input
+          label="Email"
+          type="email"
+          validationMessages={{ valueMissing: "Enter it." }}
+        />,
+      ),
+    ).toThrow("typeMismatch");
+    expect(() =>
+      render(
+        <Textarea
+          label="Summary"
+          minLength={20}
+          validationMessages={{ valueMissing: "Enter it." }}
+        />,
+      ),
+    ).toThrow("The Textarea has no validation message for tooShort.");
+    expect(() => render(<Input label=" " />)).toThrow(
+      "The field label is empty",
+    );
+    expect(() =>
+      render(<Input label="Name" characterCount={() => ""} />),
+    ).toThrow("The character count is empty");
+  });
+
+  it("Textarea counts a controlled value and ties the count to the field", () => {
+    const html = render(
+      <Textarea
+        label="Summary"
+        value="Reads invoices."
+        characterCount={(count) => `${count} of 160 characters`}
+      />,
+    );
+    const textarea = /<textarea[^>]*>/;
+    expect(labelOf(html, textarea)).toBe("Summary");
+    expect(descriptions(html, textarea)).toEqual(["15 of 160 characters"]);
+  });
+});
+
+describe("Select and Combobox", () => {
+  it("Select labels its button with the label and the choice, and ties the help text and error to it", () => {
+    const html = render(
+      <Select
+        label="License"
+        placeholder="Choose a license"
+        options={LICENSES}
+        defaultValue="mit"
+        description="Buyers accept it at checkout."
+        errorMessage="Choose the license buyers get."
+      />,
+    );
+    const button = /<button[^>]*aria-haspopup="listbox"[^>]*>/;
+    expect(labelOf(html, button)).toBe("MIT License");
+    expect(descriptions(html, button)).toEqual([
+      "Buyers accept it at checkout.",
+      "Choose the license buyers get.",
+    ]);
+  });
+
+  it("a read-only Select is a read-only text field that still submits the choice", () => {
+    const html = render(
+      <Select
+        label="License"
+        placeholder="Choose a license"
+        options={LICENSES}
+        defaultValue="apache-2"
+        name="license"
+        isReadOnly
+      />,
+    );
+    const input = /<input type="text"[^>]*>/;
+    expect(tag(html, input)).toMatch(/readOnly=""/);
+    expect(attribute(tag(html, input), "value")).toBe("Apache 2.0");
+    expect(labelOf(html, input)).toBe("License");
+    expect(html).toContain(
+      '<input type="hidden" name="license" value="apache-2"/>',
+    );
+    expect(html).not.toContain("listbox");
+  });
+
+  it("Select needs a placeholder for the empty state", () => {
+    expect(() =>
+      render(<Select label="License" placeholder="" options={LICENSES} />),
+    ).toThrow("The Select placeholder is empty");
+  });
+
+  it("Combobox is a labelled combobox whose list button stays out of the tab order", () => {
+    const html = render(
+      <Combobox
+        label="Department"
+        toggleLabel="Show departments"
+        noResultsLabel="No departments match."
+        options={LICENSES}
+        description="Where buyers browse for it."
+      />,
+    );
+    const input = /<input[^>]*role="combobox"[^>]*>|<input[^>]*>/;
+    expect(tag(html, input)).toContain('role="combobox"');
+    expect(labelOf(html, input)).toBe("Department");
+    expect(descriptions(html, input)).toEqual(["Where buyers browse for it."]);
+    const toggle = tag(html, /<button[^>]*aria-haspopup="listbox"[^>]*>/);
+    expect(attribute(toggle, "tabindex")).toBe("-1");
+    expect(attribute(toggle, "aria-label")).toBe("Show departments");
+  });
+
+  it("Combobox refuses an empty no-results text or list-button name", () => {
+    expect(() =>
+      render(
+        <Combobox
+          label="Department"
+          toggleLabel="Show departments"
+          noResultsLabel=" "
+          options={LICENSES}
+        />,
+      ),
+    ).toThrow("The Combobox noResultsLabel is empty");
+    expect(() =>
+      render(
+        <Combobox
+          label="Department"
+          toggleLabel=""
+          noResultsLabel="No departments match."
+          options={LICENSES}
+        />,
+      ),
+    ).toThrow("The Combobox toggleLabel is empty");
+  });
+});
+
+describe("Checkbox, RadioGroup and Switch", () => {
+  it("Checkbox is a native checkbox inside its label, with the help text and error tied to it", () => {
+    const html = render(
+      <Checkbox
+        label="I accept the license terms"
+        description="Required to buy."
+        errorMessage="Accept the license terms to continue."
+      />,
+    );
+    const input = /<input[^>]*type="checkbox"[^>]*>/;
+    expect(html).toMatch(/<label[^>]*>[\s\S]*<input[^>]*type="checkbox"/);
+    expect(descriptions(html, input)).toEqual([
+      "Required to buy.",
+      "Accept the license terms to continue.",
+    ]);
+    expect(attribute(tag(html, input), "aria-invalid")).toBe("true");
+    // Checked shows a mark, not only a fill.
+    expect(html).toContain("group-data-selected:block");
+  });
+
+  it("RadioGroup labels the group and ties each option's own help text to it", () => {
+    const html = render(
+      <RadioGroup
+        label="Pricing"
+        description="You can change it before the first sale."
+        options={[
+          { id: "free", label: "Free", description: "Anyone can download it." },
+          { id: "paid", label: "One-time payment" },
+        ]}
+      />,
+    );
+    const group = /<div[^>]*role="radiogroup"[^>]*>/;
+    expect(labelOf(html, group)).toBe("Pricing");
+    expect(descriptions(html, group)).toEqual([
+      "You can change it before the first sale.",
+    ]);
+    expect(descriptions(html, /<input[^>]*value="free"[^>]*>/)).toEqual([
+      "Anyone can download it.",
+      "You can change it before the first sale.",
+    ]);
+    expect(html.match(/type="radio"/g)).toHaveLength(2);
+  });
+
+  it("RadioGroup and Checkbox refuse required without a message", () => {
+    expect(() =>
+      render(
+        <RadioGroup
+          label="Pricing"
+          isRequired
+          options={[{ id: "free", label: "Free" }]}
+        />,
+      ),
+    ).toThrow("The RadioGroup has no validation message for valueMissing.");
+    expect(() => render(<Checkbox label="I accept" isRequired />)).toThrow(
+      "The Checkbox has no validation message for valueMissing.",
+    );
+    expect(() =>
+      render(<RadioGroup label="Pricing" options={[{ id: "a", label: "" }]} />),
+    ).toThrow("A RadioGroup option label is empty");
+  });
+
+  it("Switch is a native checkbox with the switch role and its help text tied to it", () => {
+    const html = render(
+      <Switch
+        label="Email me when a scan finds a problem"
+        description="Sent to the address on your account."
+      />,
+    );
+    const input = /<input[^>]*role="switch"[^>]*>/;
+    expect(tag(html, input)).toContain('type="checkbox"');
+    expect(descriptions(html, input)).toEqual([
+      "Sent to the address on your account.",
+    ]);
+    expect(() => render(<Switch label="" />)).toThrow(
+      "The Switch label is empty",
+    );
+  });
+});
+
+describe("Slider", () => {
+  const PRICE = {
+    label: "Price",
+    lowLabel: "Lowest price",
+    highLabel: "Highest price",
+    currency: "USD",
+    minValue: 0,
+    maxValue: 100_000,
+  };
+
+  it("shows the range in the locale's currency format and names both thumbs", () => {
+    const html = render(
+      <Slider
+        {...PRICE}
+        defaultValue={[2_500, 25_000]}
+        names={{ low: "price_min", high: "price_max" }}
+        description="Filters the results."
+        errorMessage="Lower the lowest price."
+      />,
+    );
+    expect(html).toContain("$25.00 – $250.00");
+    const low = /<input[^>]*aria-label="Lowest price"[^>]*>/;
+    const high = /<input[^>]*aria-label="Highest price"[^>]*>/;
+    expect(attribute(tag(html, low), "name")).toBe("price_min");
+    expect(attribute(tag(html, low), "value")).toBe("2500");
+    expect(attribute(tag(html, high), "value")).toBe("25000");
+    expect(attribute(tag(html, high), "step")).toBe("100");
+    expect(descriptions(html, low)).toEqual([
+      "Filters the results.",
+      "Lower the lowest price.",
+    ]);
+    expect(labelOf(html, high)).toBe("Highest price Price");
+  });
+
+  it("a read-only Slider shows the range without thumbs and still submits it", () => {
+    const html = render(
+      <Slider
+        {...PRICE}
+        value={[1_000, 9_900]}
+        names={{ low: "price_min", high: "price_max" }}
+        isReadOnly
+      />,
+    );
+    expect(html).not.toContain('type="range"');
+    expect(html).toContain("$10.00 – $99.00");
+    expect(html).toContain('name="price_min" value="1000"');
+    expect(html).toContain('name="price_max" value="9900"');
+    expect(labelOf(html, /<div[^>]*role="group"[^>]*>/)).toBe("Price");
+  });
+
+  it("refuses prices that are not whole cents and a track that runs backwards", () => {
+    expect(() => render(<Slider {...PRICE} minValue={0.5} />)).toThrow(
+      "The Slider minValue must be a whole number of minor units",
+    );
+    expect(() => render(<Slider {...PRICE} step={0.5} />)).toThrow(
+      "The Slider step must be a whole number",
+    );
+    expect(() => render(<Slider {...PRICE} value={[10.5, 100]} />)).toThrow(
+      "A Slider value must be a whole number",
+    );
+    expect(() =>
+      render(<Slider {...PRICE} minValue={100_000} maxValue={0} />),
+    ).toThrow("minValue below maxValue");
+    expect(() => render(<Slider {...PRICE} step={0} />)).toThrow(
+      "a step of at least 1",
+    );
+    expect(() => render(<Slider {...PRICE} lowLabel="" />)).toThrow(
+      "The Slider lowLabel is empty",
+    );
+  });
+});
+
+describe("FileUpload", () => {
+  it("ties the size and type limits and the help text to the button that picks files", () => {
+    const html = render(
+      <FileUpload {...UPLOAD_PROPS} description="Buyers download these." />,
+    );
+    const choose = /<button[^>]*aria-describedby[^>]*>/;
+    expect(descriptions(html, choose)).toEqual([
+      "ZIP, up to 500 MB each",
+      "Buyers download these.",
+    ]);
+    expect(labelOf(html, /<div role="group"[^>]*>/)).toBe("Files");
+    // The file picker takes the same accept list as the checks.
+    expect(html).toMatch(/<input[^>]*type="file"[^>]*accept="\.zip"/);
+    // Somewhere to announce a turned-away file, there before it is needed.
+    expect(html).toMatch(/<div role="alert" id="[^"]+"><\/div>/);
+  });
+
+  it("lists files with the progress the caller reports, their size and a named remove button", () => {
+    const html = render(
+      <FileUpload
+        {...UPLOAD_PROPS}
+        files={[
+          {
+            id: "1",
+            name: "invoice-parser.zip",
+            size: 18_400_000,
+            progress: 40,
+          },
+          {
+            id: "2",
+            name: "docs.zip",
+            size: 950_000,
+            errorMessage: "The upload stopped.",
+          },
+        ]}
+        onRemove={() => undefined}
+      />,
+    );
+    expect(html).toMatch(/<ul aria-label="Added files"/);
+    expect(html).toContain('aria-valuenow="40"');
+    expect(html).toContain("18.4 MB");
+    expect(html).toContain("950 kB");
+    expect(html).toContain('aria-label="Remove invoice-parser.zip"');
+    expect(html).toContain("The upload stopped.");
+  });
+
+  it("read-only shows the files without a drop zone or remove buttons", () => {
+    const html = render(
+      <FileUpload
+        {...UPLOAD_PROPS}
+        files={[{ id: "1", name: "a.zip", size: 1_000 }]}
+        onRemove={() => undefined}
+        isReadOnly
+      />,
+    );
+    expect(html).not.toContain("Choose files");
+    expect(html).not.toContain("Remove a.zip");
+    expect(html).toContain("a.zip");
+  });
+
+  it("refuses empty texts", () => {
+    expect(() =>
+      render(<FileUpload {...UPLOAD_PROPS} chooseLabel="" />),
+    ).toThrow("The FileUpload chooseLabel is empty");
+    expect(() => render(<FileUpload {...UPLOAD_PROPS} limits=" " />)).toThrow(
+      "The FileUpload limits is empty",
+    );
+  });
+
+  it("never uploads anything itself", () => {
+    const contents = code("file-upload.tsx");
+    expect(contents).not.toMatch(
+      /\bfetch\(|XMLHttpRequest|sendBeacon|FormData/,
+    );
   });
 });
