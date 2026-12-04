@@ -1,0 +1,96 @@
+# End-to-end tests against each Vercel preview deployment (P0-06a, D-021).
+# Idle until Vercel is connected to the repository (P0-02): Vercel then sends a
+# deployment_status event for every deployment, and this runs the e2e suite
+# against each successful non-production one.
+#
+# Forks: this job holds a secret and runs the deployed commit's code, and
+# Vercel deploys a pull request from a fork once someone authorizes it. The
+# branch check below refuses such a commit, but a fork can edit this file too,
+# so keep Vercel's Git Fork Protection on and never authorize a fork's
+# deployment while VERCEL_AUTOMATION_BYPASS_SECRET is set.
+#
+# No concurrency group: Vercel puts the commit SHA, not the branch, in the
+# deployment's ref, so a run for a superseded deployment can't be told apart
+# and is not cancelled.
+name: E2E on Vercel preview
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  e2e-preview:
+    name: e2e-preview
+    # Only successful preview deployments reported by Vercel's GitHub app. The
+    # bypass secret goes to the deployment URL, so a status created by any
+    # other app or person is ignored. Vercel names its environments
+    # "Production" and "Preview"; startsWith ignores case and also matches a
+    # name with a suffix.
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      github.event.deployment_status.creator.login == 'vercel[bot]' &&
+      github.event.deployment.production_environment != true &&
+      !startsWith(github.event.deployment.environment, 'Production')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # The commit Vercel deployed, so the tests match the deployment. Naming
+      # the SHA (not the event's ref) and fetching every branch leaves
+      # refs/remotes/origin/ holding exactly this repository's branches, which
+      # the next step relies on.
+      - name: Check out the deployed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Runs before any of the checked-out code does.
+      - name: Refuse a commit that is not on a branch of this repository
+        run: |
+          if [[ -z "$(git for-each-ref --contains "${GITHUB_SHA}" --format='%(refname)' refs/remotes/origin/)" ]]; then
+            echo "::error::The deployed commit is not on a branch of this repository; refusing to run it with secrets."
+            exit 1
+          fi
+
+      # No npm cache, not even the automatic one a packageManager field in
+      # package.json turns on: nothing this job runs may write to a cache that
+      # other runs restore.
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install Playwright's Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Event data reaches the script only through env and is checked before
+      # use. With PLAYWRIGHT_BASE_URL set, no local server is started. The
+      # optional secret is Vercel's Protection Bypass for Automation (needed
+      # once Deployment Protection is on); playwright.config.ts sends it as a
+      # header and turns traces off while it is set, and this job uploads no
+      # report, so the secret can't end up in an artifact. GitHub masks it in
+      # the log.
+      - name: End-to-end tests against the preview deployment
+        env:
+          DEPLOYMENT_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          if [[ ! "${DEPLOYMENT_URL}" =~ ^https://[A-Za-z0-9.-]+(/.*)?$ ]]; then
+            echo "::error::The deployment URL is not an https URL; refusing to test it."
+            exit 1
+          fi
+          PLAYWRIGHT_BASE_URL="${DEPLOYMENT_URL}" npm run test:e2e

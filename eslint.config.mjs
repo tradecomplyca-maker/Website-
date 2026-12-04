@@ -23,6 +23,7 @@ const eslintConfig = defineConfig([
     "test-results/**",
     "playwright-report/**",
     "blob-report/**",
+    ".lighthouseci/**",
   ]),
   // Last, as the Next.js docs recommend with Prettier. The configs above turn
   // on no formatting rules today; this keeps any added later from fighting
