@@ -144,3 +144,54 @@ export function PlusIcon({ className }: IconProps) {
     </Icon>
   );
 }
+
+/** A dash: a box that is partly checked, such as "Select all" when some rows are (Table). */
+export function MinusIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M5 12h14" />
+    </Icon>
+  );
+}
+
+/** Two sheets, one over the other: copy to the clipboard (CodeBlock). */
+export function CopyIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <rect x="8" y="8" width="14" height="14" rx="2" />
+      <path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2" />
+    </Icon>
+  );
+}
+
+/** An arrow pointing up: a column sorted in ascending order (Table). */
+export function ArrowUpIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m5 12 7-7 7 7" />
+      <path d="M12 19V5" />
+    </Icon>
+  );
+}
+
+/** An arrow pointing down: a column sorted in descending order (Table). */
+export function ArrowDownIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="M12 5v14" />
+      <path d="m19 12-7 7-7-7" />
+    </Icon>
+  );
+}
+
+/** Arrows up and down: a column that can be sorted but isn't (Table). */
+export function ArrowUpDownIcon({ className }: IconProps) {
+  return (
+    <Icon className={className}>
+      <path d="m21 16-4 4-4-4" />
+      <path d="M17 20V4" />
+      <path d="m3 8 4-4 4 4" />
+      <path d="M7 4v16" />
+    </Icon>
+  );
+}

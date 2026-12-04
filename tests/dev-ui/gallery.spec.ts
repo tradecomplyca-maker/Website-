@@ -8,8 +8,8 @@ import { applyPseudoLocale } from "../e2e/support/pseudo-locale";
 import { RESPONSIVE_TAG } from "../e2e/support/viewports";
 import { STRESS_NAMES } from "../fixtures/stress-content";
 
-// The UI primitives in the /dev/ui gallery (P0-12a, P0-12b, D-027,
-// D-028), at each of the six test widths: axe finds no WCAG 2.1 or 2.2 A
+// The UI primitives in the /dev/ui gallery (P0-12a to P0-12d, D-027 to
+// D-030), at each of the six test widths: axe finds no WCAG 2.1 or 2.2 A
 // and AA violations in either theme, the layout check passes (also with
 // every text 35% longer), the keyboard reaches every control in order with
 // a visible focus ring, Enter and Space press buttons, a loading button
@@ -40,9 +40,11 @@ const TAB_STOP = "data-tab-stop";
  * native select React Aria keeps for a Select's form value), a hidden
  * input, a disabled control (a disabled Slider thumb keeps its
  * `tabindex`), a control that isn't rendered (the file input FileUpload
- * opens with its button), and every radio in a group but one: the checked
+ * opens with its button), every radio in a group but one: the checked
  * one, or the first that is enabled, as browsers do (a group is the radios
- * with one name in one form).
+ * with one name in one form), and everything inside a grid (a Table): the
+ * grid is one stop, which hands focus to a row or cell inside it, and React
+ * Aria takes Tab past the rest of it (D-030).
  */
 async function markTabStops(page: Page): Promise<number> {
   return page.locator("#components").evaluate(
@@ -53,6 +55,7 @@ async function markTabStops(page: Page): Promise<number> {
           return false;
         }
         if (!control.checkVisibility()) return false;
+        if (control.parentElement?.closest('[role="grid"]')) return false;
         if (control instanceof HTMLInputElement && control.type === "radio") {
           const group = [
             ...document.querySelectorAll<HTMLInputElement>(
@@ -214,9 +217,12 @@ test.describe("/dev/ui components", { tag: RESPONSIVE_TAG }, () => {
           ? element.parentElement?.closest("[data-focus-visible]")
           : element;
         const style = ringElement ? getComputedStyle(ringElement) : null;
+        // A grid hands focus to a row or a cell inside it; the stop is the
+        // grid's.
+        const stop = element.closest(`[${attribute}]`);
         return {
           outside: false,
-          index: Number(element.getAttribute(attribute) ?? -1),
+          index: Number(stop?.getAttribute(attribute) ?? -1),
           label: `${element.tagName.toLowerCase()} "${(element.getAttribute("aria-label") ?? element.textContent ?? "").slice(0, 40)}"`,
           ring:
             element.matches(":focus-visible") &&
@@ -1740,3 +1746,375 @@ test.describe("/dev/ui form controls", { tag: RESPONSIVE_TAG }, () => {
     expect(errors).toEqual([]);
   });
 });
+
+// Tabs, Accordion, Table, Stepper and CodeBlock (P0-12d, D-030). Each is
+// tested from its demo in the light-theme column; axe and the layout check
+// above cover both themes. A wide Table and a long CodeBlock scroll
+// sideways inside a named, focusable `data-layout="scroller"` region,
+// never the page.
+
+/** One demo in a P0-12d section, in the light theme. */
+function dataDemo(page: Page, section: string, name: string): Locator {
+  return page.locator(
+    `#component-${section} [data-theme="light"] [data-demo="${name}"]`,
+  );
+}
+
+/** Whether the page itself scrolls sideways (it never may). */
+async function pageScrollsSideways(page: Page): Promise<boolean> {
+  return page.evaluate(
+    () =>
+      document.documentElement.scrollWidth >
+        document.documentElement.clientWidth || window.scrollX !== 0,
+  );
+}
+
+test.describe(
+  "/dev/ui tabs, accordion, table, stepper and code block",
+  {
+    tag: RESPONSIVE_TAG,
+  },
+  () => {
+    test("the arrow keys, Home and End move between tabs and show each one", async ({
+      page,
+    }) => {
+      const { errors } = await openGallery(page);
+      const tabs = dataDemo(page, "tabs", "tabs");
+      const tab = (name: string) =>
+        tabs.getByRole("tab", { name, exact: true });
+      const panel = tabs.getByRole("tabpanel");
+
+      await tabTo(page, tab("All"));
+      await expect(tab("All")).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press("ArrowRight");
+      await expect(tab("Downloads")).toBeFocused();
+      await expect(tab("Downloads")).toHaveAttribute("aria-selected", "true");
+      await expect(panel).toHaveText(
+        "Files you can download again at any time.",
+      );
+      await expect(panel).toHaveAccessibleName("Downloads");
+      await page.keyboard.press("End");
+      await expect(tab("Services")).toBeFocused();
+      await expect(tab("Services")).toHaveAttribute("aria-selected", "true");
+      await page.keyboard.press("ArrowLeft");
+      await expect(tab("API keys")).toBeFocused();
+      await page.keyboard.press("Home");
+      await expect(tab("All")).toBeFocused();
+      await expect(tab("All")).toHaveAttribute("aria-selected", "true");
+      await expect(tab("Downloads")).toHaveAttribute("aria-selected", "false");
+      // The tab list is one stop: Tab leaves it for the panel.
+      await page.keyboard.press("Tab");
+      await expect(panel).toBeFocused();
+
+      // Many tabs: the arrow keys skip the disabled one and scroll the tab
+      // they reach into view inside the list's box, not the page.
+      const long = dataDemo(page, "tabs", "long-tabs");
+      const questions = long.getByRole("tab", { name: "Questions" });
+      const last = long.getByRole("tab", { name: STRESS_NAMES.spaced });
+      await tabTo(page, long.getByRole("tab", { name: "Security report" }));
+      for (const name of ["Permissions", "Versions", "Reviews", "Questions"]) {
+        await page.keyboard.press("ArrowRight");
+        await expect(long.getByRole("tab", { name })).toBeFocused();
+      }
+      await expect(questions).toBeFocused();
+      await page.keyboard.press("ArrowRight");
+      await expect(last).toBeFocused();
+      await expect(last).toHaveAttribute("aria-selected", "true");
+      await expect(
+        long.getByRole("tab", { name: "Analytics" }),
+      ).toHaveAttribute("aria-disabled", "true");
+      const shown = await last.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const frame = element.closest('[data-layout="scroller"]');
+        const edges = frame?.getBoundingClientRect();
+        return {
+          scrolled: frame?.scrollLeft ?? 0,
+          // Its start is on screen inside the box (a label longer than
+          // the box can't show whole).
+          visible:
+            edges !== undefined &&
+            box.left >= edges.left - 0.5 &&
+            box.left < edges.right &&
+            (box.width > edges.width || box.right <= edges.right + 0.5),
+        };
+      });
+      expect(shown.scrolled).toBeGreaterThan(0);
+      expect(shown.visible).toBe(true);
+      expect(await pageScrollsSideways(page)).toBe(false);
+      await expectNoAxeViolations(page);
+      await expectLayoutSafe(page);
+      expect(errors).toEqual([]);
+    });
+
+    test("Enter and Space open and close an accordion section", async ({
+      page,
+    }) => {
+      const { errors } = await openGallery(page);
+      const accordion = dataDemo(page, "accordion", "accordion");
+      const refund = accordion.getByRole("button", {
+        name: "Can I get a refund?",
+      });
+      const license = accordion.getByRole("button", {
+        name: "Where is my license key?",
+      });
+      const refundText = accordion.getByText("Within 14 days");
+      await expect(accordion.getByRole("heading", { level: 4 })).toHaveCount(3);
+
+      await tabTo(page, refund);
+      await expect(refund).toHaveAttribute("aria-expanded", "false");
+      await expect(refundText).toBeHidden();
+      await page.keyboard.press("Enter");
+      await expect(refund).toHaveAttribute("aria-expanded", "true");
+      await expect(refundText).toBeVisible();
+      // The section is a group named by its button.
+      await expect(
+        accordion.getByRole("group", { name: "Can I get a refund?" }),
+      ).toBeVisible();
+      await page.keyboard.press("Space");
+      await expect(refund).toHaveAttribute("aria-expanded", "false");
+      await expect(refundText).toBeHidden();
+      await page.keyboard.press("Space");
+      await expect(refund).toHaveAttribute("aria-expanded", "true");
+
+      // One open at a time: opening the next closes this one. Tab skips the
+      // open section's text, which holds no control, and reaches the next
+      // heading.
+      await page.keyboard.press("Tab");
+      await expect(license).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(license).toHaveAttribute("aria-expanded", "true");
+      await expect(refund).toHaveAttribute("aria-expanded", "false");
+
+      // Several open at once where allowed; a disabled section stays shut.
+      const several = dataDemo(page, "accordion", "long-accordion");
+      const first = several.getByRole("button", {
+        name: STRESS_NAMES.unbroken,
+      });
+      const second = several.getByRole("button", { name: STRESS_NAMES.spaced });
+      await expect(first).toHaveAttribute("aria-expanded", "true");
+      await tabTo(page, second);
+      await page.keyboard.press("Enter");
+      await expect(second).toHaveAttribute("aria-expanded", "true");
+      await expect(first).toHaveAttribute("aria-expanded", "true");
+      await expect(
+        several.getByRole("button", { name: /^Seller history/ }),
+      ).toBeDisabled();
+
+      await expectNoAxeViolations(page);
+      await expectLayoutSafe(page);
+      expect(errors).toEqual([]);
+    });
+
+    for (const [section, name, label] of [
+      ["table", "wide-table", "Review queue, light theme"],
+      ["codeblock", "long-code-block", "License check command, light theme"],
+    ] as const) {
+      test(`${name}: scrolls sideways inside a focusable, named scroller while the page doesn't`, async ({
+        page,
+      }) => {
+        await openGallery(page);
+        const scroller = dataDemo(page, section, name).getByRole("region", {
+          name: label,
+        });
+        await expect(scroller).toHaveAttribute("data-layout", "scroller");
+        await expect(scroller).toHaveAttribute("tabindex", "0");
+        const size = await scroller.evaluate((element) => ({
+          scroll: element.scrollWidth,
+          client: element.clientWidth,
+          left: element.scrollLeft,
+        }));
+        // Wider than its box at every width, and starting at the start.
+        expect(size.scroll).toBeGreaterThan(size.client);
+        expect(size.left).toBe(0);
+        expect(await pageScrollsSideways(page)).toBe(false);
+
+        // Tab reaches it with a visible focus ring, and the arrow keys
+        // scroll it; the page stays put.
+        await tabTo(page, scroller);
+        expect(
+          await scroller.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return (
+              element.matches(":focus-visible") &&
+              style.outlineStyle === "solid" &&
+              Number.parseFloat(style.outlineWidth) >= 2
+            );
+          }),
+        ).toBe(true);
+        for (let press = 0; press < 5; press++) {
+          await page.keyboard.press("ArrowRight");
+        }
+        await expect
+          .poll(() => scroller.evaluate((element) => element.scrollLeft))
+          .toBeGreaterThan(0);
+        expect(await pageScrollsSideways(page)).toBe(false);
+        await expectLayoutSafe(page);
+      });
+    }
+
+    test("a long CodeBlock keeps its 300-character line whole, as plain text", async ({
+      page,
+    }) => {
+      await openGallery(page);
+      const code = dataDemo(page, "codeblock", "long-code-block").locator(
+        "pre > code",
+      );
+      const text = (await code.textContent()) ?? "";
+      expect(text).not.toContain("\n");
+      expect(text.length).toBeGreaterThanOrEqual(300);
+      // One line on screen: no wrapping.
+      const lineHeight = await code.evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).lineHeight),
+      );
+      const box = await code.evaluate(
+        (element) => element.getBoundingClientRect().height,
+      );
+      expect(box).toBeLessThan(lineHeight * 1.5);
+    });
+
+    test("the copy button copies the code and says so; when the browser refuses, it selects the code", async ({
+      page,
+      context,
+    }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      const { errors } = await openGallery(page);
+      const demo = dataDemo(page, "codeblock", "code-block");
+      const copy = demo.getByRole("button", { name: "Copy" });
+      const status = demo.getByRole("status");
+      await expect(status).toHaveText("");
+
+      await pressWithKeyboard(copy);
+      await expect(status).toHaveText("Copied");
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        "npx @ai-market/cli install postgres-mcp",
+      );
+      await expect(copy).toBeFocused();
+
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = () =>
+          Promise.reject(new DOMException("Denied", "NotAllowedError"));
+      });
+      await pressWithKeyboard(copy);
+      await expect(status).toHaveText(/^Couldn't copy/);
+      expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(
+        "npx @ai-market/cli install postgres-mcp",
+      );
+      expect(errors).toEqual([]);
+    });
+
+    test("the Table: Tab enters at a row, the arrow keys move, Space selects, Enter on a header sorts", async ({
+      page,
+    }) => {
+      const { errors } = await openGallery(page);
+      const demo = dataDemo(page, "table", "sortable-table");
+      const table = demo.getByRole("grid", {
+        name: "Your listings, light theme",
+      });
+      const rows = table.locator("tbody").getByRole("row");
+      const firstNames = () =>
+        rows.evaluateAll((elements) =>
+          elements.map(
+            (row) =>
+              row.querySelector('[role="rowheader"]')?.textContent?.trim() ??
+              "",
+          ),
+        );
+      const header = (name: string) =>
+        table.getByRole("columnheader", { name, exact: true });
+      await expect(header("Name")).toHaveAttribute("aria-sort", "ascending");
+
+      // The region, then the grid, which focuses its first row.
+      await tabTo(page, demo.getByRole("region"));
+      await page.keyboard.press("Tab");
+      await expect(rows.first()).toBeFocused();
+      await page.keyboard.press("ArrowDown");
+      await expect(rows.nth(1)).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(rows.nth(1)).toHaveAttribute("aria-selected", "true");
+      await expect(demo.locator("output")).toHaveAttribute(
+        "data-selected-count",
+        "1",
+      );
+      await expect(
+        rows.nth(1).getByRole("checkbox", {
+          name: `Select ${(await firstNames())[1]}`,
+        }),
+      ).toBeChecked();
+      await page.keyboard.press("Space");
+      await expect(rows.nth(1)).toHaveAttribute("aria-selected", "false");
+
+      // Up into the header row: the select-all checkbox, then the headers.
+      await page.keyboard.press("ArrowUp");
+      await page.keyboard.press("ArrowUp");
+      const selectAll = table.getByRole("checkbox", { name: "Select all" });
+      await expect(selectAll).toBeFocused();
+      for (const name of ["Name", "Status", "Version", "Sales"]) {
+        await page.keyboard.press("ArrowRight");
+        await expect(header(name)).toBeFocused();
+      }
+      await page.keyboard.press("Enter");
+      await expect(header("Sales")).toHaveAttribute("aria-sort", "ascending");
+      await expect(header("Name")).not.toHaveAttribute(
+        "aria-sort",
+        "ascending",
+      );
+      expect((await firstNames())[0]).toBe(STRESS_NAMES.spaced);
+      await page.keyboard.press("Enter");
+      await expect(header("Sales")).toHaveAttribute("aria-sort", "descending");
+      expect((await firstNames())[0]).toBe("Postgres MCP server");
+
+      // Select all from the header, with Space on its checkbox.
+      await page.keyboard.press("Home");
+      await expect(selectAll).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(demo.locator("output")).toHaveAttribute(
+        "data-selected-count",
+        "4",
+      );
+      for (const row of await rows.all()) {
+        await expect(row).toHaveAttribute("aria-selected", "true");
+      }
+
+      // Tab leaves the grid in one press.
+      await page.keyboard.press("Tab");
+      await expect(
+        dataDemo(page, "table", "wide-table").getByRole("region"),
+      ).toBeFocused();
+      await expectNoAxeViolations(page);
+      await expectLayoutSafe(page);
+      expect(errors).toEqual([]);
+    });
+
+    test("the Stepper names the current step to screen readers and marks completed steps in words", async ({
+      page,
+    }) => {
+      await openGallery(page);
+      const list = dataDemo(page, "stepper", "stepper").getByRole("list", {
+        name: "Listing steps, light theme",
+      });
+      const steps = list.getByRole("listitem");
+      await expect(steps).toHaveCount(6);
+      const current = list.locator('[aria-current="step"]');
+      await expect(current).toHaveCount(1);
+      await expect(current).toContainText("Delivery");
+
+      // What screen readers get: each step's name without the hidden marker,
+      // completed steps marked in words, not only with a check mark.
+      expect(await list.ariaSnapshot()).toBe(
+        [
+          '- list "Listing steps, light theme":',
+          "  - listitem: Type and department Completed",
+          "  - listitem: Details Completed",
+          "  - listitem: Delivery",
+          "  - listitem: Manifest",
+          "  - listitem: Pricing and license",
+          "  - listitem: Review and submit",
+        ].join("\n"),
+      );
+
+      // The third item, a list item (where `aria-current` is allowed), is
+      // the current one: screen readers announce it as "current step".
+      await expect(steps.nth(2)).toHaveAttribute("aria-current", "step");
+    });
+  },
+);

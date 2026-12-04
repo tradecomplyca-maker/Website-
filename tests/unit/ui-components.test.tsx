@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { Accordion } from "@/components/ui/accordion";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, BADGE_TONE_CLASSES, BADGE_TONES } from "@/components/ui/badge";
 import {
@@ -23,7 +24,9 @@ import {
 } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 import { Checkbox, CHECKBOX_BOX_CLASSES } from "@/components/ui/checkbox";
+import { CodeBlock } from "@/components/ui/code-block";
 import { Combobox } from "@/components/ui/combobox";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Dialog, MODAL_PANEL_CLASSES } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -52,12 +55,29 @@ import { FLOATING_LAYER_STYLE } from "@/components/ui/overlay-layer";
 import { Popover } from "@/components/ui/popover";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RadioGroup } from "@/components/ui/radio-group";
+import { Scroller } from "@/components/ui/scroller";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  Stepper,
+  STEP_LABEL_CLASSES,
+  STEP_MARKER_CLASSES,
+  STEP_STATUSES,
+  stepStatus,
+} from "@/components/ui/stepper";
 import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Tabs, TAB_CLASSES } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
   ToastRegion,
@@ -125,8 +145,11 @@ describe("UI component source rules", () => {
         "breadcrumbs.tsx",
         "button.tsx",
         "card.tsx",
+        "accordion.tsx",
         "checkbox.tsx",
+        "code-block.tsx",
         "combobox.tsx",
+        "copy-button.tsx",
         "dialog.tsx",
         "dropdown-menu.tsx",
         "empty-state.tsx",
@@ -140,12 +163,16 @@ describe("UI component source rules", () => {
         "popover.tsx",
         "progress-bar.tsx",
         "radio-group.tsx",
+        "scroller.tsx",
         "select.tsx",
         "sheet.tsx",
         "skeleton.tsx",
         "slider.tsx",
         "spinner.tsx",
+        "stepper.tsx",
         "switch.tsx",
+        "table.tsx",
+        "tabs.tsx",
         "textarea.tsx",
         "toast-queue.ts",
         "toast.tsx",
@@ -1280,5 +1307,272 @@ describe("FileUpload", () => {
     expect(contents).not.toMatch(
       /\bfetch\(|XMLHttpRequest|sendBeacon|FormData/,
     );
+  });
+});
+
+describe("Tabs, Accordion, Table, Stepper and CodeBlock (P0-12d)", () => {
+  const tabItems = [
+    { id: "all", label: "All", content: <p>Everything you own</p> },
+    { id: "downloads", label: "Downloads", content: <p>Files</p> },
+    { id: "api", label: "API keys", content: <p>Keys</p>, isDisabled: true },
+  ];
+
+  /** A Table with one sortable row-header column and one number column. */
+  function ordersTable(
+    selection: Partial<Parameters<typeof Table>[0]> = {},
+  ): ReactElement {
+    return (
+      <Table label="Orders" {...(selection as object)}>
+        <TableHeader>
+          <TableColumn id="name" isRowHeader allowsSorting>
+            Name
+          </TableColumn>
+          <TableColumn id="total" align="end">
+            Total
+          </TableColumn>
+        </TableHeader>
+        <TableBody>
+          <TableRow id="order-1">
+            <TableCell>Postgres MCP server</TableCell>
+            <TableCell align="end">$12.00</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    );
+  }
+
+  it("Scroller is a named region in the tab order that declares the scroller layer", () => {
+    const html = render(
+      <Scroller label="Recent orders">
+        <p>Wide content</p>
+      </Scroller>,
+    );
+    expect(html).toMatch(/^<div role="region" aria-label="Recent orders"/);
+    expect(html).toContain('tabindex="0"');
+    expect(html).toContain('data-layout="scroller"');
+    expect(html).toMatch(/class="[^"]*\boverflow-x-auto\b/);
+    // Its content's width never widens the column it sits in.
+    expect(html).toMatch(/class="[^"]*\bcontain-inline-size\b/);
+    expect(() => render(<Scroller label=" ">x</Scroller>)).toThrow(
+      /Scroller label is empty/,
+    );
+  });
+
+  it("Tabs names its tab list, selects the first tab and renders only its panel", () => {
+    const html = render(<Tabs label="Library sections" items={tabItems} />);
+    expect(html).toMatch(/aria-label="Library sections"[^>]*role="tablist"/);
+    expect(html.match(/role="tab"/g)).toHaveLength(3);
+    expect(html).toMatch(/aria-selected="true"[^>]*role="tab"[^>]*>All</);
+    expect(html.match(/role="tabpanel"/g)).toHaveLength(1);
+    expect(html).toContain("Everything you own");
+    expect(html).not.toContain("Files");
+    // The list scrolls sideways in a declared scroller instead of wrapping.
+    expect(html).toMatch(
+      /data-layout="scroller"[^>]*class="[^"]*overflow-x-auto/,
+    );
+    expect(TAB_CLASSES).toContain("whitespace-nowrap");
+  });
+
+  it("Tabs honors the default tab and refuses empty labels", () => {
+    const html = render(
+      <Tabs label="Sections" items={tabItems} defaultSelectedKey="downloads" />,
+    );
+    expect(html).toMatch(/aria-selected="true"[^>]*role="tab"[^>]*>Downloads</);
+    expect(() => render(<Tabs label="" items={tabItems} />)).toThrow(
+      /Tabs label is empty/,
+    );
+    expect(() =>
+      render(
+        <Tabs
+          label="Sections"
+          items={[{ id: "a", label: " ", content: null }]}
+        />,
+      ),
+    ).toThrow(/A tab label is empty/);
+  });
+
+  it("put tab and step text only on backgrounds it is contrast-checked against", () => {
+    const [tabText] = colors(TAB_CLASSES).text;
+    expect(isCheckedPair(tabText ?? "", "--color-canvas")).toBe(true);
+    expect(Object.keys(STEP_MARKER_CLASSES)).toEqual([...STEP_STATUSES]);
+    for (const status of STEP_STATUSES) {
+      const { text, background } = colors(STEP_MARKER_CLASSES[status]);
+      expect(text, status).toHaveLength(1);
+      expect(background, status).toHaveLength(1);
+      expect(
+        isCheckedPair(text[0] ?? "", background[0] ?? ""),
+        `${status} marker`,
+      ).toBe(true);
+      const [label] = colors(STEP_LABEL_CLASSES[status]).text;
+      expect(isCheckedPair(label ?? "", "--color-canvas"), status).toBe(true);
+    }
+  });
+
+  it("Accordion puts each closed section's button in a heading, tied to its hidden panel", () => {
+    const html = render(
+      <Accordion
+        headingLevel={2}
+        items={[
+          { id: "scan", title: "What does the scan check?", content: <p>A</p> },
+          { id: "refund", title: "Can I get a refund?", content: <p>B</p> },
+        ]}
+      />,
+    );
+    expect(html.match(/<h2/g)).toHaveLength(2);
+    const buttons = [
+      ...html.matchAll(/<button[^>]*aria-controls="([^"]+)"[^>]*>/g),
+    ];
+    expect(buttons).toHaveLength(2);
+    for (const [button, panelId] of buttons) {
+      expect(button).toContain('aria-expanded="false"');
+      expect(button).toContain('type="button"');
+      expect(html).toMatch(
+        new RegExp(`id="${panelId}"[^>]*role="group"[^>]*hidden=""`),
+      );
+    }
+  });
+
+  it("Accordion opens its default sections and refuses an empty title", () => {
+    const html = render(
+      <Accordion
+        allowsMultipleExpanded
+        defaultExpandedKeys={["a", "b"]}
+        items={[
+          { id: "a", title: "First", content: <p>A</p> },
+          { id: "b", title: "Second", content: <p>B</p> },
+        ]}
+      />,
+    );
+    expect(html.match(/aria-expanded="true"/g)).toHaveLength(2);
+    expect(() =>
+      render(<Accordion items={[{ id: "a", title: "", content: null }]} />),
+    ).toThrow(/An Accordion title is empty/);
+  });
+
+  it("Table is a grid inside a scroller of the same name, with sortable headers marked", () => {
+    const html = render(ordersTable());
+    expect(html).toMatch(
+      /^<div role="region" aria-label="Orders" tabindex="0" data-layout="scroller"/,
+    );
+    expect(html).toMatch(/<table[^>]*aria-label="Orders"[^>]*role="grid"/);
+    expect(html).toMatch(/role="columnheader"[^>]*aria-sort="none"/);
+    expect(html).toMatch(/role="rowheader"[^>]*>.*Postgres MCP server/);
+    // Numbers line up at the end and never wrap.
+    expect(html).toMatch(/class="[^"]*whitespace-nowrap text-end tabular-nums/);
+    // No selection: no checkboxes.
+    expect(html).not.toContain('type="checkbox"');
+  });
+
+  it("Table names its selection checkboxes with the caller's text, before each row's name", () => {
+    const html = render(
+      ordersTable({
+        selectionMode: "multiple",
+        selectionLabels: { selectAll: "Select all", select: "Select" },
+      }),
+    );
+    expect(html).toContain('aria-multiselectable="true"');
+    expect(html).toMatch(/<input aria-label="Select all"[^>]*type="checkbox"/);
+    const row = html.match(
+      /<input[^>]*aria-label="Select" aria-labelledby="([^ "]+) ([^"]+)"/,
+    );
+    expect(row).not.toBeNull();
+    // The checkbox's own label, then the row header's cell.
+    expect(html).toMatch(new RegExp(`id="${row?.[2]}"[^>]*role="rowheader"`));
+  });
+
+  it("Table refuses empty names and selection labels", () => {
+    expect(() => render(ordersTable({ label: "" }))).toThrow(
+      /Table label is empty/,
+    );
+    expect(() =>
+      render(
+        ordersTable({
+          selectionMode: "multiple",
+          selectionLabels: { selectAll: "", select: "Select" },
+        }),
+      ),
+    ).toThrow(/Table selectAll label is empty/);
+  });
+
+  it("stepStatus: earlier steps are complete, then the current, then upcoming", () => {
+    expect([0, 1, 2, 3].map((index) => stepStatus(index, 2))).toEqual([
+      "complete",
+      "complete",
+      "current",
+      "upcoming",
+    ]);
+    expect(stepStatus(0, 0)).toBe("current");
+  });
+
+  it("Stepper is a named ordered list that marks the current step and says which are complete", () => {
+    const html = render(
+      <Stepper
+        label="Listing steps"
+        steps={["Type", "Details", "Delivery"]}
+        currentStep={1}
+        completedLabel="Completed"
+      />,
+    );
+    expect(html).toMatch(/^<ol aria-label="Listing steps"/);
+    const items = [...html.matchAll(/<li[^>]*>/g)].map(([tag]) => tag);
+    expect(items).toHaveLength(3);
+    expect(items.map((tag) => tag.includes('aria-current="step"'))).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect(html.match(/<span class="sr-only">Completed<\/span>/g)).toHaveLength(
+      1,
+    );
+    // The markers repeat the list's order, so screen readers skip them.
+    expect(html.match(/<span aria-hidden="true"/g)).toHaveLength(3);
+  });
+
+  it("Stepper refuses a current step outside its steps and empty text", () => {
+    const props = {
+      label: "Steps",
+      steps: ["One", "Two"],
+      completedLabel: "Completed",
+    };
+    for (const currentStep of [-1, 2, 0.5, Number.NaN]) {
+      expect(
+        () => render(<Stepper {...props} currentStep={currentStep} />),
+        String(currentStep),
+      ).toThrow(/currentStep must be the index/);
+    }
+    expect(() =>
+      render(<Stepper {...props} currentStep={0} completedLabel=" " />),
+    ).toThrow(/completedLabel is empty/);
+    expect(() =>
+      render(<Stepper {...props} steps={["One", ""]} currentStep={0} />),
+    ).toThrow(/A Stepper step is empty/);
+  });
+
+  it("CodeBlock shows the code as escaped plain text in a named scroller, never wrapped", () => {
+    const code = '<script>alert("x")</script>\n  second line';
+    const html = render(<CodeBlock label="Example" code={code} />);
+    expect(html).toContain(
+      "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;\n  second line",
+    );
+    expect(html).not.toContain("<script>");
+    expect(html).toMatch(
+      /role="region" aria-label="Example" tabindex="0" data-layout="scroller"/,
+    );
+    expect(html).toMatch(/<pre class="[^"]*\bw-max\b[^"]*"><code id="[^"]+">/);
+    expect(html).not.toMatch(/wrap-anywhere|whitespace-pre-wrap/);
+    // No copy button unless asked for.
+    expect(html).not.toContain("<button");
+  });
+
+  it("CodeBlock's copy button keeps one name and an empty live region until pressed", () => {
+    const labels = { copy: "Copy", copied: "Copied", failed: "Couldn't copy" };
+    const html = render(
+      <CodeBlock label="Install command" code="npm i" copyLabels={labels} />,
+    );
+    expect(html).toMatch(/<span role="status"[^>]*><\/span>/);
+    expect(html).toMatch(/<button[^>]*>.*Copy<\/span><\/button>/);
+    expect(() =>
+      render(<CopyButton text="x" labels={{ ...labels, failed: "" }} />),
+    ).toThrow(/CopyButton failed label is empty/);
   });
 });

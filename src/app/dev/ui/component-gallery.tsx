@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Accordion } from "@/components/ui/accordion";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, BADGE_TONES } from "@/components/ui/badge";
 import { Banner } from "@/components/ui/banner";
@@ -7,6 +8,7 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { BUTTON_SIZES, BUTTON_VARIANTS } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
+import { CodeBlock } from "@/components/ui/code-block";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { ChevronEndIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
@@ -14,6 +16,8 @@ import { Link } from "@/components/ui/link";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner, SPINNER_SIZES } from "@/components/ui/spinner";
+import { Stepper } from "@/components/ui/stepper";
+import { Tabs } from "@/components/ui/tabs";
 import { THEMES, type Theme } from "@/lib/design-tokens";
 
 import {
@@ -36,8 +40,13 @@ import {
   TooltipDemos,
 } from "./overlay-demos";
 import { PendingButtonDemo } from "./pending-button-demo";
+import {
+  EmptyTableDemo,
+  SortableTableDemo,
+  WideTableDemo,
+} from "./table-demos";
 
-// Every UI primitive from src/components/ui (P0-12a, P0-12b, P0-12c) in
+// Every UI primitive from src/components/ui (P0-12a to P0-12d) in
 // each variant and state, in the light and the dark theme side by side,
 // with the stress content from tests/fixtures/stress-content.ts; the
 // overlays (./overlay-demos.tsx) open on top of the page, in the page's
@@ -436,6 +445,236 @@ function LoadingDemos() {
   );
 }
 
+const LIBRARY_TABS = [
+  ["all", "All", "Everything you own, newest first."],
+  ["downloads", "Downloads", "Files you can download again at any time."],
+  ["subscriptions", "Subscriptions", "Plans that renew, with their next date."],
+  ["api-keys", "API keys", "Keys for the APIs you bought access to."],
+  ["services", "Services", "Bookings and the messages that go with them."],
+] as const;
+
+function TabsDemos({ theme }: { readonly theme: Theme }) {
+  return (
+    <>
+      <Demo label="The library's five sections">
+        <div data-demo="tabs">
+          <Tabs
+            label={`Library sections, ${theme} theme`}
+            items={LIBRARY_TABS.map(([id, label, text]) => ({
+              id,
+              label,
+              content: <p>{text}</p>,
+            }))}
+          />
+        </div>
+      </Demo>
+      <Demo label="Many tabs and a 60-character label scroll sideways; one is disabled">
+        <div data-demo="long-tabs">
+          <Tabs
+            label={`Listing sections, ${theme} theme`}
+            defaultSelectedKey="security"
+            items={[
+              ["overview", "Overview"],
+              ["security", "Security report"],
+              ["permissions", "Permissions"],
+              ["versions", "Versions"],
+              ["reviews", "Reviews"],
+              ["questions", "Questions"],
+              ["disabled", "Analytics"],
+              ["long", STRESS_NAMES.spaced],
+            ].map(([id = "", label = ""]) => ({
+              id,
+              label,
+              isDisabled: id === "disabled",
+              content: (
+                <div className={styles.demo}>
+                  <p>{label}</p>
+                  <Link href="/" variant="standalone">
+                    Open the full {label.toLowerCase()}
+                  </Link>
+                </div>
+              ),
+            }))}
+          />
+        </div>
+      </Demo>
+    </>
+  );
+}
+
+function AccordionDemos() {
+  return (
+    <>
+      <Demo label="One section open at a time">
+        <div data-demo="accordion">
+          <Accordion
+            headingLevel={4}
+            items={[
+              {
+                id: "scan",
+                title: "What does the security scan check?",
+                content: (
+                  <p>
+                    Known vulnerabilities in dependencies, secrets in the files,
+                    and code that reaches outside its declared permissions.
+                  </p>
+                ),
+              },
+              {
+                id: "refund",
+                title: "Can I get a refund?",
+                content: (
+                  <p>
+                    Within 14 days, when an item is broken or not as described.
+                  </p>
+                ),
+              },
+              {
+                id: "license",
+                title: "Where is my license key?",
+                content: (
+                  <p>
+                    In your library, next to the item. Read the{" "}
+                    <Link href="/">license terms</Link> for what it allows.
+                  </p>
+                ),
+              },
+            ]}
+          />
+        </div>
+      </Demo>
+      <Demo label="Several open at once, long text, one disabled">
+        <div data-demo="long-accordion">
+          <Accordion
+            headingLevel={4}
+            allowsMultipleExpanded
+            defaultExpandedKeys={["long"]}
+            items={[
+              {
+                id: "long",
+                title: STRESS_NAMES.unbroken,
+                content: <p>Source: {STRESS_TOKENS.url}</p>,
+              },
+              {
+                id: "spaced",
+                title: STRESS_NAMES.spaced,
+                content: <p>{STRESS_TOKENS.sha256}</p>,
+              },
+              {
+                id: "disabled",
+                title: "Seller history (available after the first sale)",
+                isDisabled: true,
+                content: <p>No sales yet.</p>,
+              },
+            ]}
+          />
+        </div>
+      </Demo>
+    </>
+  );
+}
+
+const WIZARD_STEPS = [
+  "Type and department",
+  "Details",
+  "Delivery",
+  "Manifest",
+  "Pricing and license",
+  "Review and submit",
+];
+
+function StepperDemos({ theme }: { readonly theme: Theme }) {
+  return (
+    <>
+      <Demo label="The listing wizard at step 3 of 6">
+        <div data-demo="stepper">
+          <Stepper
+            label={`Listing steps, ${theme} theme`}
+            steps={WIZARD_STEPS}
+            currentStep={2}
+            completedLabel="Completed"
+          />
+        </div>
+      </Demo>
+      <Demo label="The first and the last step">
+        <div className={styles.stack}>
+          <Stepper
+            label={`Listing steps at the start, ${theme} theme`}
+            steps={WIZARD_STEPS}
+            currentStep={0}
+            completedLabel="Completed"
+          />
+          <Stepper
+            label={`Listing steps at the end, ${theme} theme`}
+            steps={WIZARD_STEPS}
+            currentStep={WIZARD_STEPS.length - 1}
+            completedLabel="Completed"
+          />
+        </div>
+      </Demo>
+      <Demo label="60-character step names wrap">
+        <Stepper
+          label={`Long steps, ${theme} theme`}
+          steps={[
+            STRESS_NAMES.spaced,
+            STRESS_NAMES.unbroken,
+            STRESS_NAMES.wide,
+          ]}
+          currentStep={1}
+          completedLabel="Completed"
+        />
+      </Demo>
+    </>
+  );
+}
+
+const COPY_LABELS = {
+  copy: "Copy",
+  copied: "Copied",
+  failed: "Couldn't copy. The code is selected; copy it with your keyboard.",
+};
+
+/** A license check with every option spelled out: one line of 300 characters. */
+const LONG_CODE_LINE = `curl --fail --silent --show-error --retry 3 --header "Authorization: Bearer $AI_MARKET_TOKEN" --header "Accept: application/json" "https://api.example.com/v1/licenses/check?listing=autonomous-customer-support-orchestrator&version=3.12.0&machine=build-runner-07&key=$LICENSE_KEY" --output license.json`;
+
+const JSON_RESPONSE = `{
+  "license": "valid",
+  "listing": "${STRESS_NAMES.unbroken}",
+  "expires_at": "2027-12-04T00:00:00Z",
+  "checksum": "${STRESS_TOKENS.sha256}"
+}`;
+
+function CodeBlockDemos({ theme }: { readonly theme: Theme }) {
+  return (
+    <>
+      <Demo label="A command with a copy button">
+        <div data-demo="code-block">
+          <CodeBlock
+            label={`Install command, ${theme} theme`}
+            code="npx @ai-market/cli install postgres-mcp"
+            copyLabels={COPY_LABELS}
+          />
+        </div>
+      </Demo>
+      <Demo label="A 300-character line scrolls sideways inside its box">
+        <div data-demo="long-code-block">
+          <CodeBlock
+            label={`License check command, ${theme} theme`}
+            code={LONG_CODE_LINE}
+            copyLabels={COPY_LABELS}
+          />
+        </div>
+      </Demo>
+      <Demo label="Several lines, without a copy button">
+        <CodeBlock
+          label={`License check response, ${theme} theme`}
+          code={JSON_RESPONSE}
+        />
+      </Demo>
+    </>
+  );
+}
+
 /** The Combobox demo's long list, read from docs/CATEGORIES.md by the page. */
 export interface GalleryDepartment {
   readonly id: string;
@@ -489,6 +728,29 @@ export function ComponentGallery({
       <ComponentSection
         title="Skeleton, Spinner and ProgressBar"
         render={() => <LoadingDemos />}
+      />
+      <ComponentSection
+        title="Tabs"
+        render={(theme) => <TabsDemos theme={theme} />}
+      />
+      <ComponentSection title="Accordion" render={() => <AccordionDemos />} />
+      <ComponentSection
+        title="Table"
+        render={(theme) => (
+          <>
+            <SortableTableDemo theme={theme} />
+            <WideTableDemo theme={theme} />
+            <EmptyTableDemo theme={theme} />
+          </>
+        )}
+      />
+      <ComponentSection
+        title="Stepper"
+        render={(theme) => <StepperDemos theme={theme} />}
+      />
+      <ComponentSection
+        title="CodeBlock"
+        render={(theme) => <CodeBlockDemos theme={theme} />}
       />
       {FORM_SECTIONS.map(([title, component]) => (
         <ComponentSection
