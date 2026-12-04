@@ -1,34 +1,196 @@
-# Digital Content Marketplace — Legal & Safety Checklist
+# AI Market — CLAUDE.md
 
-US-based multi-seller marketplace for legal digital goods (1000+ categories), 10% platform commission, global sales.
-**Safety and legal compliance come first. Apply this checklist at EVERY build step.** Not legal advice — lawyer reviews before launch.
+A security-checked marketplace for every kind of digital product: AI agents, MCP servers, APIs, repos, apps, templates, data and services. Free and paid. Every listing is scanned before buyers can see it.
 
-## Off-site prerequisites (owner)
-- [ ] LLC formed
-- [ ] DMCA designated agent registered (copyright.gov)
-- [ ] Insurance: tech E&O + media liability
-- [ ] Lawyer review: Terms, Seller Agreement, banned-category list
+What to build next is in `docs/TASKS.md`, the ordered build list with dependencies and "done when" checks; follow its "How Claude uses this file" rules. `docs/PLAN.md` explains the why (exported from the planning doc, since Claude Code can't open claude.ai links); its checklist is an overview only.
 
-## Platform rules (built into code)
-1. **Payments:** Stripe Connect — seller KYC, payouts, 1099-K, automatic 10% application fee. Platform never holds seller funds or card data.
-2. **Tax:** Stripe Tax — US marketplace-facilitator sales tax + international VAT/GST.
-3. **Global:** OFAC sanctioned-country blocking; EU DSA / UK OSA notice-and-action + trader traceability.
-4. **Categories:** every category tagged `allowed` / `review` / `banned`. Banned: weapon files (export-controlled), pirated software, hacking/malware tools, anything on Stripe's prohibited list. High-risk (adult, financial, medical) off until approved.
-5. **IP:** seller ownership attestation on upload; malware scan on all files; DMCA takedown form; repeat-infringer (3-strike) policy.
-6. **Users:** sellers 18+; no users under 13 (COPPA); data export/delete (CCPA/GDPR).
-7. **Fraud/disputes:** license acceptance checkbox at checkout; logged download + acceptance records; Stripe Radar.
-8. **Security:** HTTPS, hashed passwords, rate limiting, signed expiring download links, least-privilege access.
-9. **Accessibility:** WCAG 2.1 AA (ADA).
-10. **Legal pages:** Terms, Privacy, Refund (digital non-refundable, stated clearly), Cookie, Seller Agreement, License terms, Prohibited Content, DMCA.
+## Standards
 
-## Build order (legal check each step)
-1. Structure & accounts (roles, age gate)
-2. Seller onboarding (Stripe Connect)
-3. Product upload & categories
-4. Checkout & secure downloads
-5. Moderation & takedowns
-6. Legal pages
-7. Global rollout
+- Write production-quality, realistic code. No placeholders, mock data in production paths, or TODO stubs.
+- Prefer the simple, logical solution. Small functions, clear names, comments that explain why.
 
-## Per-step review gate
-Before finishing any step confirm: no stored card data · no unscreened uploads · no banned-category bypass · privacy/data minimized · records logged · accessible · secure by default.
+## How to work in this repo
+
+- Before changing code, read the relevant part of `docs/PLAN.md` and the files you will touch. UI work also follows `docs/UI.md`.
+- One task from `docs/TASKS.md` per branch. For anything bigger than a small fix, state the plan in 3 to 6 bullets before coding.
+- Tasks marked [YOU] need the owner. Stop and ask; never fake or stub them.
+- Record decisions in `docs/DECISIONS.md`.
+- Ask first before: changing the stack, adding a dependency, changing tables that hold money, permissions or scan results, changing a security rule, deleting files, or anything under Open decisions.
+- Never: edit or delete an applied migration, force-push, skip or disable tests or lint to get green, commit secrets, use live keys, or weaken row-level security.
+- Keep changes scoped to the task. No drive-by refactors; refactors get their own pull request.
+- If product behavior is unclear, check `docs/PLAN.md`; if it isn't there, ask instead of guessing.
+- Look up current docs for Next.js, Supabase, Stripe and next-intl before using an API you're not sure of. Don't rely on memory; these libraries change often. Stripe also offers agent skills and CLI docs (`stripe agent setup`, `stripe docs`).
+- Run typecheck, lint and tests before saying a task is done, and report the real results, including failures.
+- Finish with: what changed, how it was tested, anything left open, and the next checklist task.
+- When a convention changes, update this file or the matching rule file in the same pull request.
+
+## Stack (fixed)
+
+Why each choice was made is in `docs/DECISIONS.md`. Every vendor sits behind one small interface in `src/server/` (D-016), so swapping it touches one folder.
+
+| Area | Choice |
+| --- | --- |
+| App | Next.js 16 (App Router), TypeScript `strict`, on Vercel Pro with functions in `iad1` |
+| Database and auth | Supabase Pro in US East with point-in-time recovery: Postgres with row-level security, Supabase Auth through `@supabase/ssr` |
+| Files | Cloudflare R2 buckets: `quarantine`, `delivery`, `media` (public), `backups`; uploads through presigned multipart URLs |
+| Downloads | Cloudflare Worker on the download domain: checks our signed token, streams from the `delivery` bucket; buyers never see storage URLs |
+| Payments | Stripe Connect with the Accounts v2 API; separate charges and transfers (one cart, many sellers); the market is liable for tax and uses Stripe Tax; Billing and Radar; API version pinned in code |
+| Background jobs | Supabase Queues (pgmq); enqueue helpers in `src/server/jobs` |
+| Scheduled jobs | Supabase Cron (pg_cron) calling signed `/api/internal/cron/*` endpoints: nightly reconciliation and backups, daily re-scans, transfer release, renewal reminders, data retention |
+| Scan workers | Docker background workers on Render, code in `workers/`; never on Vercel |
+| Sandbox (Phase 2) | E2B (Firecracker microVMs), called through `src/server/sandbox` |
+| Search | Postgres full-text now; pgvector for hybrid search in Phase 2 |
+| Rate limits | Upstash Redis over HTTP |
+| Email | Resend with React Email templates in `src/emails`; marketing from a separate subdomain |
+| Analytics | PostHog, consent-aware (see `docs/EVENTS.md`) |
+| Monitoring | Sentry for errors and real-user Web Vitals; Better Stack for uptime, status page and on-call phone alerts |
+| DNS and bot protection | Cloudflare DNS and Registrar (auto-renew and lock on), Cloudflare Turnstile |
+| Styling | Tailwind CSS v4 with design tokens; components in `src/components/ui` |
+| Validation | Zod, at every boundary |
+| Translations | next-intl; English first |
+| Runtime | Node.js LTS, npm; commit `package-lock.json` |
+| Tests | Vitest (unit, integration), Playwright (end-to-end), pgTAP (database) |
+
+## Commands
+
+```bash
+npm run dev          # local app
+npm run typecheck    # tsc --noEmit
+npm run lint
+npm test             # vitest
+npm run test:e2e     # playwright
+npm run db:types     # regenerate database types after a migration
+npm run seed:categories  # load docs/CATEGORIES.md into the categories table
+supabase start       # local database
+supabase db reset    # rebuild local db from migrations + seed
+supabase test db     # pgTAP database tests, including row-level security
+stripe listen --forward-to localhost:3000/api/webhooks/stripe
+npx wrangler dev --cwd edge/download   # run the download Worker locally
+docker compose -f workers/compose.yml up   # run the scan worker locally
+```
+
+## Folder layout
+
+```
+src/
+  proxy.ts         Next.js 16 proxy (formerly middleware): locale routing and session refresh only
+  app/
+    [locale]/      every page lives under the locale segment (next-intl)
+      (public)/    home, search, d/[department], l/[slug], s/[seller]
+      account/     sign-in, sign-up, security, privacy settings
+      checkout/    cart and checkout
+      library/     owned items, orders, subscriptions
+      sell/        seller dashboard, listing wizard, versions, payouts, analytics
+      team/        company teams, approvals, private catalog, invoices
+      admin/       review queue, abuse, disputes, categories, ledger, audit log
+    api/           no locale segment
+      webhooks/    stripe and other inbound webhooks
+      v1/          public API: license check, listings, webhooks out
+      internal/    signed callbacks from scan workers; not public
+  components/
+    ui/            design system: Button, Input, Card, Badge, Table, Dialog, Toast
+    features/      composed components per area (listing-card, risk-badge, ...)
+  emails/          React Email templates
+  server/          server-only; never import from client components. One folder per concern:
+                   auth, db, payments, scan, jobs, storage, email, ratelimit, analytics, sandbox, flags
+  lib/             pure shared helpers: money, dates, slugs
+  schemas/         zod schemas shared by forms and API
+  i18n/            messages/en.json (+ more languages later)
+workers/           scan workers (Docker), deployed to Render
+edge/
+  download/        Cloudflare Worker for the download domain
+supabase/
+  migrations/      one SQL file per change, forward-only
+  rollbacks/       tested rollback script for each risky migration, same file name
+  tests/           pgTAP tests, including row-level security
+  seed/            fixtures for local development (categories load via seed:categories)
+.claude/rules/     topic rules that load automatically (see "Topic rules")
+.env.example       every environment variable name, no values
+docs/
+  TASKS.md         ordered build list: the source of truth for what to do next
+  DECISIONS.md     log of decisions and the open ones
+  PLAN.md          the full plan (the why)
+  UI.md            page-by-page specs and the component list
+  EVENTS.md        analytics events and their properties
+  CATEGORIES.md    all 41 departments and 1,187 subcategories; source for the category seed
+tests/             unit/ and e2e/
+```
+
+## Environment variables
+
+Every variable name, with notes, is in `.env.example`. Real values live in `.env.local` (git-ignored) and in Vercel, Render and Cloudflare settings. Add new names there in the same pull request.
+
+## Open decisions
+
+Settled choices are in `docs/DECISIONS.md`; the ones marked **Confirm** get the owner's sign-off in task P0-04. Still open: the help-desk tool (P12-04) and moving data to an EU region (revisit trigger in D-006). Ask before building anything that depends on them.
+
+## Coding rules
+
+- No `any`. Parse external data with zod instead of casting.
+- Server Components by default; add `"use client"` only for interactivity.
+- Never trust prices, totals or entitlements sent by the browser; the server recomputes them. Full money rules load from `.claude/rules/payments.md`.
+- The Supabase secret key is used only inside `src/server`. Never in client bundles.
+- Row-level security on every table. Listing status, scan findings, payouts and purchases change only through server code.
+- Every user-facing string goes through i18n messages. No hard-coded text.
+- Sanitize all seller-supplied text before rendering. No `dangerouslySetInnerHTML` without the sanitizer.
+- Store dates in UTC; show them in the user's time zone.
+- Categories come from the `categories` table, never hard-coded.
+- Background jobs are idempotent and retried with backoff; after 5 failed attempts they go to a dead-letter queue and alert.
+- Feature flags live in a `feature_flags` table and are read through `src/server/flags`. New risky features ship behind a flag.
+- Errors shown to users are plain and safe; details go to Sentry.
+
+## Topic rules (load automatically)
+
+These files in `.claude/rules/` load when you read or edit matching files. Follow them as strictly as this file.
+
+| Rule file | Loads for | Covers |
+| --- | --- | --- |
+| `legal.md` | every session | Owner's legal and safety checklist; its per-step review gate applies to every task |
+| `ui.md` | `src/app`, `src/components`, `src/emails`, `src/i18n`, `src/styles` | Look and feel, accessibility, performance budgets, SEO |
+| `database.md` | `supabase/`, `src/server/db` | Tables, keys, money columns, RLS, migrations |
+| `api.md` | `src/app/api` | URLs, errors, pagination, idempotency, webhooks |
+| `payments.md` | `src/server/payments`, webhooks, checkout | Money, ledger, charges and transfers, tax, Stripe |
+| `workers.md` | `workers/`, `edge/`, scan, storage, internal routes | Scanner isolation, upload safety, download tokens |
+
+## Logging and analytics
+
+- Logs are structured JSON with `request_id`, `user_id` and route. Never log emails, tokens, keys or card data.
+- Every admin action and money movement writes an audit row.
+- Analytics events are named `object_action` in `snake_case`: `search_performed`, `listing_viewed`, `cart_added`, `checkout_started`, `purchase_completed`, `refund_requested`, `listing_submitted`, `scan_completed`.
+- Every event and its properties are listed in `docs/EVENTS.md`. Events carry no directly identifying data; the only user link is a pseudonymous internal id, anonymized when the account is deleted.
+
+## Security rules (never weaken)
+
+- A listing goes live only through a scan decision or an admin approval.
+- Check authorization on the server in every page, server action and route handler. `proxy.ts` is never the only check.
+- Server actions are public endpoints: validate input with zod and check permissions in each one.
+- Security headers on every response: strict Content Security Policy with nonces, HSTS, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `frame-ancestors 'none'` except on embeddable widgets.
+- Uploads go directly to the private R2 `quarantine` bucket through presigned multipart URLs with size and type limits. Files move to the `delivery` bucket only after a passing scan.
+- Scheduled jobs and worker callbacks hit `/api/internal/*` only, signed with `CRON_SECRET` or `SCAN_WORKER_SECRET` and checked in constant time.
+- Scan workers never hold the Supabase secret key. They pull jobs, read `quarantine` and write `delivery` with a scoped R2 token, and post results to `/api/internal/scan-results`, signed with `SCAN_WORKER_SECRET`.
+- Seller files are served only through signed links on the download domain, never the main domain.
+- Turnstile on sign-up, upload and checkout. Not on the home page.
+- 2FA required for sellers and admins.
+- Rate limits on every API route.
+- Scanners run isolated; their outbound requests go through an allowlist only.
+- Card data never touches our servers. Use Stripe Checkout or Elements.
+- Use test keys only. Live keys are never in the repo or in this environment.
+
+## Definition of done
+
+1. `npm run typecheck && npm run lint && npm test` pass.
+2. Logic has unit tests. Money, permission and scanner code tests include failure cases.
+3. pgTAP tests (`supabase test db`) prove one user can't read or change another's private data.
+4. Sign-up, listing, buying, downloading and refunds keep passing end-to-end tests.
+5. New strings are in `i18n/messages/en.json`.
+6. The design review checklist in `docs/UI.md` passes: no overflow or overlap from 320 to 1920 px, stress content and the pseudo-locale fit, and the keyboard reaches everything.
+7. The preview deploy is checked and the pull request has a summary and screenshots at 375, 768 and 1280 px in light and dark mode.
+8. The per-step review gate in `.claude/rules/legal.md` passes.
+9. The pull request names the task ID it completes (for example `P3-05`), meets that task's "done when", and ticks it in `docs/TASKS.md` with the pull request number.
+
+## Git workflow
+
+- One branch per task: `feat/...`, `fix/...`, `chore/...`.
+- Conventional commit messages.
+- Pull requests only. No direct pushes to `main`.
+- Database changes ship as migrations in the same pull request as the code that needs them.

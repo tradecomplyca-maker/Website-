@@ -1,0 +1,273 @@
+# UI spec
+
+Page layouts and components for AI Market. The global look rules (tokens, risk colors, type, spacing, copy, accessibility) are in `CLAUDE.md` under "How the site looks". Every page also needs loading, empty and error states, and must work on a phone and with a keyboard.
+
+## Screen sizes
+
+Every page must work at every width from 320 px (small phone) to 1920 px (desktop), in portrait and landscape, with no horizontal page scroll. Breakpoints are Tailwind's defaults.
+
+| Name | Width | Typical device |
+| --- | --- | --- |
+| base | under 640 px | phones |
+| `sm` | 640 px and up | large phones, small tablets |
+| `md` | 768 px and up | tablets |
+| `lg` | 1024 px and up | small laptops, tablets in landscape |
+| `xl` | 1280 px and up | laptops and desktops |
+
+Automated tests run at 320, 375, 768, 1024, 1280 and 1920 px wide (task P0-18).
+
+### How the main layouts change
+
+| Element | Phone | Tablet | Laptop and desktop |
+| --- | --- | --- | --- |
+| Header | Logo, search icon, cart, menu sheet | Same as phone, search bar visible | Full header with search bar and menus |
+| Listing grid | 1 column | 2 columns | 3 columns at `lg`, 4 at `xl` |
+| Search filters | Bottom sheet behind a "Filters" button | Bottom sheet | Left column |
+| Listing page | One column; sticky bottom bar with price and Buy | One column; sticky bottom bar | Two columns; buy box sticky beside the content |
+| Checkout | One column, order summary collapsed at top | One column | Two columns, summary on the right |
+| Data tables (seller, admin) | Each row becomes a card | Table scrolls sideways inside its own box | Full table |
+| Dashboard stat cards | 1 per row | 2 per row | 4 per row |
+| Messages | Thread list, tap to open a thread | Thread list, tap to open | List and thread side by side |
+| Compare | Scrolls sideways inside its box, first column sticky | Same | All columns visible |
+| Dialogs | Full-screen sheet | Centered dialog | Centered dialog |
+
+## Layout safety rules (nothing overlaps or spills)
+
+- No horizontal page scroll at any width from 320 px. Tests fail if the page is wider than the screen.
+- Text never escapes its box. Long names truncate with an ellipsis and show the full text on hover and focus; long words, URLs and code wrap (`overflow-wrap: anywhere`); prices never break across lines.
+- Flex and grid children that hold text get `min-width: 0`, the usual cause of overflow.
+- No fixed heights on anything that holds text; use `min-height`.
+- One z-index scale, defined as tokens, and no other values: base 0, dropdown 10, sticky 20, header 30, overlay 40, dialog 50, toast 60.
+- Only two things are sticky: the header, and the bottom buy bar on phone listing and checkout pages. Pages add bottom padding so nothing hides behind the bar.
+- Use `dvh` or `svh` for full-height layouts, never `100vh`, which mobile browser bars break.
+- Bottom bars and sheets respect the phone's safe areas (`env(safe-area-inset-*)`, with `viewport-fit=cover`).
+- Form inputs use at least 16 px text on phones so iPhones don't zoom in. Never disable pinch zoom.
+- Touch targets are at least 24 by 24 px everywhere and 44 by 44 px for primary actions on touch screens.
+- Nothing works only on hover. Hover effects sit inside `@media (hover: hover)`; everything else works by tap and keyboard.
+- Every image, video and embed has a width and height or an `aspect-ratio`, so nothing jumps while loading.
+- Dialogs scroll inside themselves, lock the page behind them, and always keep the close button visible.
+- Text still fits at 200% browser zoom.
+- Use logical CSS properties (`margin-inline-start`, not `margin-left`) so right-to-left languages work without rework.
+- Body text lines stay between 60 and 80 characters wide.
+
+## Quality bar: professional, not cheesy
+
+The reference is the restraint of products like Stripe's dashboard, Linear and GitHub: calm, dense where people compare, and specific. Learn from their discipline; don't copy their look.
+
+**Do**
+
+- Neutral palette with one accent color; color mostly carries meaning (risk, status, links).
+- Build hierarchy with size, weight and spacing, not boxes, borders and colors everywhere.
+- Show real product screenshots and seller content, never stock photos or generic AI art.
+- One icon set (Lucide) at one stroke weight, used sparingly and next to text labels.
+- Align everything to the 4 px grid, with generous space between sections.
+- Specific, plain copy and real numbers, such as live counts from the database.
+- Motion only to show a change of state: 150 to 250 ms, ease-out, and none when the user prefers reduced motion.
+- Dense tables where people compare; more space only on the home and "Sell" pages.
+
+**Don't**
+
+- Gradient text, neon glows, glass effects, heavy shadows, 3D blobs or sparkle "AI magic" icons.
+- Emoji in the interface, confetti, rockets, exclamation marks.
+- Hype words such as "revolutionary", "supercharge", "unleash" or "next-gen".
+- Carousels, auto-playing video, parallax, scroll-jacking, or pop-ups on arrival.
+- Countdown timers, fake scarcity or any other pressure tactic.
+- More than 2 font families or 3 font weights; centered paragraphs of body text.
+- More than 2 badges on a listing card: the risk badge plus at most one trust badge.
+
+## Component behavior rules
+
+- **Listing cards line up:** image at 16:10, title clamped to 2 lines, summary to 2 lines, price and badges pinned to the bottom, so every card in a row is the same height.
+- **Forms:** labels above inputs; errors below the field in text with an icon, not color alone; validate when a field loses focus, not on every keystroke; keep what the user typed when the server rejects it; the submit button shows a spinner and can't be pressed twice.
+- **Toasts:** bottom center on phones, above the sticky bar and the safe area; top right on laptops; never cover the buy or submit button; at most 3 at once.
+- **Focus:** after moving to a new page, focus goes to the page heading; closing a dialog returns focus to the button that opened it.
+- **Loading:** skeletons match the final layout's size, so content doesn't jump when it arrives.
+- **Dark mode:** contrast is checked separately in dark mode; backgrounds are near-black tokens, not pure black; images with transparent backgrounds sit on a neutral plate so dark logos stay visible.
+- **Numbers and dates:** formatted with `Intl` for the user's locale; prices and table numbers use tabular figures so columns line up.
+- **Empty states:** say what's missing and offer one next action, with no cartoon illustrations.
+
+## Design review checklist (every pull request that changes the interface)
+
+1. Screenshots at 375, 768 and 1280 px, in light and dark mode, attached to the pull request.
+2. The automatic overflow and overlap checks pass at all six test widths.
+3. The page passes with stress content: a 60-character name, 0 and 10,000 reviews, prices of $0 and $99,999.99, and the pseudo-locale that makes every string about 35% longer.
+4. A keyboard-only pass reaches and operates everything, with visible focus.
+5. Loading, empty and error states are shown in the screenshots.
+6. Nothing on the quality bar's "Don't" list appears.
+
+## Pages
+
+Order within each page is top to bottom. On phones, side columns stack below the main column. Items marked (P2) or (P3) arrive in Phase 2 or 3; build the layout so they slot in without redesign.
+
+### Header (every page)
+
+- Desktop: logo · search bar with a "Ctrl K" hint that opens the command palette · Departments menu · Sell · cart · sign-in button or account menu.
+- Phone: logo · search icon that expands to a full-width bar · cart · menu button that opens a sheet with departments, Sell, and account links.
+
+### Home `/`
+
+1. Header: logo, search bar, departments menu, cart, sign-in or account menu.
+2. Hero: one-line promise, a large search bar, 5 popular searches as chips.
+3. Trust strip: live counts from the database (listings scanned, verified sellers). Never hard-coded numbers.
+4. Departments grid: icon and name for each top-level department.
+5. Trending this week: row of listing cards.
+6. New and verified: row of listing cards.
+7. Featured collections.
+8. Sell on AI Market: short pitch and a "Start selling" button.
+9. Footer.
+
+### Search results `/search?q=`
+
+1. Search bar holding the query, plus result count.
+2. Filters: left column on desktop, a bottom sheet on phones. Department, listing type, price, pricing model, license, platform, risk level, rating.
+3. Sort: relevance (default), newest, best rated, price low to high, price high to low.
+4. Results grid of listing cards. At most 2 sponsored cards, each labeled "Sponsored".
+5. "Load more" with cursor pagination.
+6. Empty state: spelling suggestion, related departments, and a "Request this tool" link to bounties.
+
+### Department `/d/[department]`
+
+1. Breadcrumbs, title, one-line description.
+2. Subcategory chips.
+3. Top listings, then the same filters and grid as search, scoped to the department.
+
+### Listing `/l/[slug]`
+
+1. Breadcrumbs.
+2. Left column: gallery, demo video or a "Try it" sandbox button.
+3. Right column: name; seller with Verified badge; rating and count; price and pricing model; license picker; "Buy now" and "Try free" when available; one-click install buttons after purchase (P2); risk badge; uptime badge for hosted APIs and agents (P2); "What it can access", a plain-language list of permissions.
+4. Sections: Overview · Security report (risk level, scan date, permissions, network domains, dependency status, SBOM and signature check (P2)) · Versions and changelog · Reviews, led by an AI summary of pros and cons (P2) · Questions · About the seller.
+5. Related listings and "Often bought together".
+6. "Report this listing" link.
+
+### Checkout `/checkout`
+
+1. Order summary: items, license per item, seller.
+2. Signed-in buyers only. A signed-out buyer signs in with an email link first and the cart is kept, so the purchase lands in their library.
+3. Payment through Stripe Checkout or Elements (open decision). With hosted Stripe Checkout, the consent checkbox and terms text use Checkout's own consent and custom-text options.
+4. Tax line and total, with all fees shown before payment.
+5. EU buyers: consent checkbox for instant delivery of digital content.
+6. Turnstile check, which stays invisible unless traffic looks automated.
+7. Terms and refund policy links next to the pay button.
+
+### Order confirmation
+
+What was bought, how to access it (download, license key, repo invite, API key, booking link), and a "Go to library" button.
+
+### Library `/library`
+
+1. Tabs: All · Downloads · Subscriptions · API keys · Services.
+2. Each item: name, version, "Update available" tag, security status, action buttons.
+3. A red banner at the top if any owned item was pulled or failed a new scan, with steps to take.
+
+### Seller dashboard `/sell`
+
+1. Last 30 days: sales, revenue, net earnings, refunds.
+2. Needs your action: failed scans, unanswered questions and messages, reviews awaiting reply.
+3. Listings table: name, status, risk, version, sales, last updated.
+4. Payout summary: available, pending, next payout date.
+
+### Listing wizard `/sell/new`
+
+Steps, with a progress stepper and drafts saved automatically:
+
+1. Type and department.
+2. Details: name, summary, description, screenshots, demo.
+3. Delivery: upload files, connect a repo, or enter an endpoint.
+4. Manifest: permissions with reasons, network domains, dependencies, data handling.
+5. Pricing and license.
+6. Review and submit.
+
+After submitting: scan progress, then findings with a plain explanation of how to fix each one.
+
+### Admin review queue `/admin/review`
+
+1. Table sorted by risk, then age. Columns: listing, seller, risk, top findings, waiting time.
+2. Detail view: findings, manifest, sandbox log, diff from the previous version, seller history.
+3. Actions: Approve, Request changes, Reject. Request changes and Reject require a written reason, which is sent to the seller.
+
+### Account security `/account/security`
+
+Passkeys, 2FA, active sessions with "Sign out everywhere", and login history.
+
+### Sign in and sign up `/account/sign-in`, `/account/sign-up`
+
+1. Continue with GitHub, Continue with Google, then email for a sign-in link; passkey sign-in when the device supports it.
+2. Turnstile on sign-up.
+3. After sign-up: verify email, then a short choice of "I want to buy" or "I want to sell", which can be changed later.
+
+### Seller storefront `/s/[seller]`
+
+Banner and avatar, name with Verified badge, bio and links, rating and response time, then all listings in a grid with sort and a type filter, plus a Follow button.
+
+### Compare `/compare?ids=`
+
+Up to 4 listings side by side: price, license, risk level, permissions, rating, last update, platforms. Rows where they differ are highlighted.
+
+### Messages `/messages`
+
+Threads list on the left, the open thread on the right (stacked on phones). Each thread is tied to an order or listing. Links are checked and off-market payment requests are blocked with a warning to both sides.
+
+### Error pages
+
+404 and 500 pages keep the header and search bar, say plainly what happened, and offer search and a link home. Never show stack traces.
+
+## Components
+
+All live in `src/components/ui` (primitives) or `src/components/features` (composed). Variants are set by props, never by restyling. A dev-only page at `/dev/ui` shows every component in every variant, in light and dark mode, for visual checks.
+
+### Primitives
+
+| Component | Variants and notes |
+| --- | --- |
+| Button | primary, secondary, ghost, destructive; sizes sm, md, lg; loading state; icon left or right |
+| IconButton | needs an `aria-label` |
+| Link | inline, standalone; external links show an icon |
+| Input, Textarea | default, error, disabled; built-in character count option |
+| Select, Combobox | Combobox searches long lists such as departments |
+| Checkbox, Radio, Switch | with label and help text |
+| Slider | price range filter |
+| FileUpload | drag and drop, progress, size and type limits shown |
+| FormField | wraps a label, the input, help text and the error message |
+| Card | plain container |
+| Badge | neutral, info, success, warning, danger |
+| Avatar | image or initials |
+| Tabs, Accordion | keyboard arrow navigation |
+| Table | sortable columns, row selection, sticky header |
+| Breadcrumbs | |
+| Stepper | for the listing wizard |
+| Dialog | focus trapped, closes on Esc |
+| Sheet | bottom sheet on phones, side drawer on desktop |
+| Popover, Tooltip, DropdownMenu | |
+| Toast | success, error, info; auto-dismiss except errors |
+| Banner | page-level alerts |
+| EmptyState | icon, message, one action |
+| Skeleton, Spinner, ProgressBar | loading states |
+| CodeBlock | syntax highlighting and a copy button |
+
+### Feature components
+
+| Component | Notes |
+| --- | --- |
+| SearchBar | suggestions as you type, recent searches, keyboard navigation |
+| CommandPalette | Ctrl or Cmd+K; searches listings, pages and actions |
+| Filters | desktop column and phone sheet share one component |
+| ReviewItem, ReviewSummary | single review; AI pros and cons with links to sources (P2) |
+| QuestionThread | listing Q&A with seller and buyer answers |
+| MessageThread | order-linked messages with blocked-content warnings |
+| LibraryItem | owned item with version, security status and actions |
+| InstallButton | one-click install targets: Claude, Cursor, VS Code, GitHub fork, Vercel deploy (P2) |
+| UptimeBadge | live uptime and response time (P2) |
+| SbomViewer | dependency list with known-vulnerability flags (P2) |
+| ListingCard | name, seller, type, price, rating, risk badge |
+| SellerCard | name, Verified badge, rating, response time |
+| RiskBadge | low, medium, high, blocked: fixed color plus a text label |
+| TrustBadge | Scanned, Verified seller, Audited, Free |
+| PriceTag | free, one-time, monthly, usage-based |
+| Rating | stars plus count; read-only and input modes |
+| PermissionList | plain-language list of what a listing can access |
+| ScanFinding | severity, message, and how to fix it |
+| StatCard | number, label, change from the last period |
+| Chart | line and bar, for seller and admin dashboards |
+| Header, Footer | site-wide |
+| LanguagePicker, CurrencyPicker, ThemeToggle | in the footer and the account menu |
