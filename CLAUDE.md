@@ -19,7 +19,7 @@ What to build next is in `docs/TASKS.md`, the ordered build list with dependenci
 - Never: edit or delete an applied migration, force-push, skip or disable tests or lint to get green, commit secrets, use live keys, or weaken row-level security.
 - Keep changes scoped to the task. No drive-by refactors; refactors get their own pull request.
 - If product behavior is unclear, check `docs/PLAN.md`; if it isn't there, ask instead of guessing.
-- Look up current docs for Next.js, Supabase, Stripe and next-intl before using an API you're not sure of. Don't rely on memory; these libraries change often. Stripe also offers agent skills and CLI docs (`stripe agent setup`, `stripe docs`).
+- Look up current docs for Next.js, Supabase, Stripe and next-intl before using an API you're not sure of. Don't rely on memory; these libraries change often. The docs for the installed Next.js version are in `node_modules/next/dist/docs/`. Stripe also offers agent skills and CLI docs (`stripe agent setup`, `stripe docs`).
 - Run typecheck, lint and tests before saying a task is done, and report the real results, including failures.
 - Finish with: what changed, how it was tested, anything left open, and the next checklist task.
 - When a convention changes, update this file or the matching rule file in the same pull request.
@@ -55,10 +55,14 @@ Why each choice was made is in `docs/DECISIONS.md`. Every vendor sits behind one
 
 ```bash
 npm run dev          # local app
-npm run typecheck    # tsc --noEmit
-npm run lint
+npm run build        # production build
+npm run start        # serve the production build
+npm run typecheck    # next typegen && tsc --noEmit
+npm run lint         # eslint; warnings fail
+npm run format       # prettier --write
+npm run format:check # prettier --check
 npm test             # vitest
-npm run test:e2e     # playwright
+npm run test:e2e     # playwright, against a fresh production build on port 3100
 npm run db:types     # regenerate database types after a migration
 npm run seed:categories  # load docs/CATEGORIES.md into the categories table
 supabase start       # local database
@@ -179,7 +183,7 @@ These files in `.claude/rules/` load when you read or edit matching files. Follo
 
 ## Definition of done
 
-1. `npm run typecheck && npm run lint && npm test` pass.
+1. `npm run typecheck && npm run lint && npm run format:check && npm test` pass.
 2. Logic has unit tests. Money, permission and scanner code tests include failure cases.
 3. pgTAP tests (`supabase test db`) prove one user can't read or change another's private data.
 4. Sign-up, listing, buying, downloading and refunds keep passing end-to-end tests.
