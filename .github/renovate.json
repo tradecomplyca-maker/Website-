@@ -1,0 +1,158 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Dependency updates for npm, GitHub Actions and .nvmrc (P0-07, D-022).",
+    "Weekly: pull requests are opened and refreshed over the weekend in US Eastern time, so a reviewed batch is ready on Monday.",
+    "Nothing merges by itself: every update goes through CI and review."
+  ],
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    "abandonments:recommended"
+  ],
+  "timezone": "America/New_York",
+  "schedule": ["* * * * 0,6"],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "prConcurrentLimit": 6,
+  "prHourlyLimit": 4,
+  "labels": ["dependencies"],
+  "semanticCommits": "enabled",
+  "automerge": false,
+  "configMigration": true,
+  "dependencyDashboard": {
+    "enabled": true,
+    "osvVulnerabilitySummary": "unresolved"
+  },
+  "npm": {
+    "description": "Whenever Renovate has npm write package-lock.json, lock file maintenance included, it passes --before set 3 days back, so transitive packages wait 3 days too; security updates pass no --before. Both options are experimental (renovatebot/renovate issue 41652, D-022).",
+    "minimumReleaseAgePackageManagerSync": true,
+    "minimumReleaseAgePackageManager": "3 days"
+  },
+  "lockFileMaintenance": {
+    "description": "Refresh package-lock.json weekly, in the same weekend window as every other update.",
+    "enabled": true,
+    "schedule": ["* * * * 0,6"]
+  },
+  "vulnerabilityAlerts": {
+    "description": "Security fixes for direct dependencies are opened at once: Renovate's defaults for vulnerability alerts skip the schedule, the minimum release age and the pull request limits. Alerts come from GitHub's Dependabot alerts (once turned on) and from osv.dev. Renovate opens no fix for a transitive package; Dependabot security updates do (D-022).",
+    "enabled": true,
+    "addLabels": ["security"]
+  },
+  "osvVulnerabilityAlerts": true,
+  "packageRules": [
+    {
+      "description": "Exact versions in package.json, as save-exact in .npmrc writes them (D-020). engines and peerDependencies keep their ranges, and .nvmrc and setup-node keep their major-only form.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": [
+        "dependencies",
+        "devDependencies",
+        "optionalDependencies"
+      ],
+      "rangeStrategy": "pin"
+    },
+    {
+      "description": "Lock file maintenance has no release dates for Renovate to check, so Renovate itself doesn't wait (as in Renovate's security:minimumReleaseAge presets); npm applies the 3 days through --before instead (the npm options above).",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "minimumReleaseAge": null,
+      "prBodyNotes": [
+        "**Release age:** Renovate checked no release dates in this lock file maintenance. npm regenerated `package-lock.json` with `--before` set 3 days before the run (D-022), so it took no version published after that."
+      ]
+    },
+    {
+      "description": "Replacements carry no release date, so a minimum release age would hold them forever; same opt-out and warning as Renovate's security:minimumReleaseAge presets.",
+      "matchUpdateTypes": ["replacement"],
+      "minimumReleaseAge": null,
+      "prBodyNotes": [
+        "**Warning:** Renovate's replacement functionality [does not currently](https://github.com/renovatebot/renovate/issues/39400) wire in the release age for a package, so the Minimum Release Age checks can apply. You will need to manually validate the Minimum Release Age for these package(s)."
+      ]
+    },
+    {
+      "description": "Pins carry no release date, so a minimum release age would hold them forever; same opt-out and warning as Renovate's security:minimumReleaseAge presets.",
+      "matchUpdateTypes": ["pin"],
+      "minimumReleaseAge": null,
+      "prBodyNotes": [
+        "**Warning:** Renovate's pin functionality [does not currently](https://github.com/renovatebot/renovate/issues/40288) wire in the release age for a package, so the Minimum Release Age checks can apply. You will need to manually validate the Minimum Release Age for these package(s)."
+      ]
+    },
+    {
+      "description": "Bumps, lockfile-only updates and rollbacks carry no release date, so a minimum release age would hold them forever; same opt-out and warning as Renovate's security:minimumReleaseAge presets.",
+      "matchUpdateTypes": ["bump", "lockfileUpdate", "rollback"],
+      "minimumReleaseAge": null,
+      "prBodyNotes": [
+        "**Warning:** Renovate does not enforce Minimum Release Age for `bump`, `lockfileUpdate`, or `rollback` updates, so these are raised without a Minimum Release Age check. You will need to manually validate the Minimum Release Age for these package(s)."
+      ]
+    },
+    {
+      "description": "One weekly pull request for minor and patch updates of what ships to users.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "non-major production dependencies"
+    },
+    {
+      "description": "One weekly pull request for minor and patch updates of build, lint and test tools.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "non-major development dependencies"
+    },
+    {
+      "description": "One weekly pull request for minor and patch updates of GitHub Actions, and for pinning a newly added action to its commit SHA; each stays pinned to a commit SHA with its version in a comment (D-021).",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "pinDigest"],
+      "groupName": "non-major GitHub Actions"
+    },
+    {
+      "description": "Every action is pinned to a commit SHA with an exact version in its comment, so a new SHA for the same version means its tag was moved to other code, as in the 2025 tj-actions/changed-files attack. Whoever moved the tag can also set the date the 3-day wait is measured from, so the wait proves nothing here: the update waits on the Dependency Dashboard for the owner, in a pull request of its own (D-022).",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["digest"],
+      "dependencyDashboardApproval": true,
+      "addLabels": ["tag-moved"],
+      "prBodyNotes": [
+        "**Warning:** the version tag now points to a different commit. Check upstream why it moved (release notes, the action's security advisories) and read the code changed between the two commits before merging."
+      ]
+    },
+    {
+      "description": "Major updates get a pull request each (packages from one monorepo together) and a label, because they can break things.",
+      "matchUpdateTypes": ["major"],
+      "addLabels": ["major"]
+    },
+    {
+      "description": "Majors of the framework and core libraries in the Stack table of CLAUDE.md change the fixed stack: each opens only when the owner ticks it on the Dependency Dashboard, and becomes its own P11-11 task. Packages not installed yet are listed so the rule holds when they arrive.",
+      "matchManagers": ["npm"],
+      "matchPackageNames": [
+        "next",
+        "eslint-config-next",
+        "@next/*",
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom",
+        "typescript",
+        "@supabase/*",
+        "stripe",
+        "@stripe/*",
+        "next-intl",
+        "tailwindcss",
+        "@tailwindcss/*",
+        "zod"
+      ],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Node.js runtime majors are a stack change for the owner (D-020): .nvmrc, engines, setup-node and @types/node move together in one pull request, opened only when the owner ticks it on the Dependency Dashboard. Until then @types/node stays on the runtime's major.",
+      "matchDepNames": ["node", "@types/node"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Node.js runtime",
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "typescript-eslint 8.74, which eslint-config-next 16.5 uses, supports only typescript >=4.8.4 <6.1.0 (D-020). Raise this limit when the eslint-config-next in package.json brings a typescript-eslint that supports a newer TypeScript.",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1.0"
+    }
+  ]
+}

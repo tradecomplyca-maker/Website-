@@ -72,6 +72,7 @@ supabase test db     # pgTAP database tests, including row-level security
 stripe listen --forward-to localhost:3000/api/webhooks/stripe
 npx wrangler dev --cwd edge/download   # run the download Worker locally
 docker compose -f workers/compose.yml up   # run the scan worker locally
+npx --yes --ignore-scripts --min-release-age=3 --package renovate@45.6.6 renovate-config-validator --strict   # check .github/renovate.json after editing it (D-022); the RE2 fallback warning is expected
 ```
 
 ## Folder layout
@@ -205,3 +206,5 @@ These files in `.claude/rules/` load when you read or edit matching files. Follo
 - The main branch is `claude/nice-planck-rqtgp6` (the repo's default branch). Wherever these docs say "main", they mean this branch.
 - Pull requests only, opened against the main branch. No direct pushes to it.
 - Database changes ship as migrations in the same pull request as the code that needs them.
+- Dependency updates come from Renovate (D-022, `.github/renovate.json`): grouped pull requests on `renovate/...` branches every weekend, security fixes for direct dependencies at once, nothing automerged. Security fixes for transitive packages come from Dependabot security updates on `dependabot/...` branches; when both bots fix the same package, merge one and close the other. Both bots' pull requests are the exception to one task per branch: they need green CI and a review, not a task ID or screenshots. Node.js majors and majors of the Stack table's framework and core libraries (the list is in `.github/renovate.json`) open only when the owner ticks them on the Dependency Dashboard issue, and each becomes its own task under P11-11; any other major that needs code changes also becomes its own task there. A `tag-moved` update (an action's version tag now points to other code) also waits for the owner: check upstream why the tag moved before approving it.
+- Before validating a changed `.github/renovate.json`, move the validator in Commands to the newest Renovate release that is at least 3 days old (`npm view renovate time`), because the Mend app always runs the newest; keep `--ignore-scripts --min-release-age=3`.
