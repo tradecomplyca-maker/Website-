@@ -192,5 +192,6 @@ These files in `.claude/rules/` load when you read or edit matching files. Follo
 
 - One branch per task: `feat/...`, `fix/...`, `chore/...`.
 - Conventional commit messages.
-- Pull requests only. No direct pushes to `main`.
+- The main branch is `claude/nice-planck-rqtgp6` (the repo's default branch). Wherever these docs say "main", they mean this branch.
+- Pull requests only, opened against the main branch. No direct pushes to it.
 - Database changes ship as migrations in the same pull request as the code that needs them.

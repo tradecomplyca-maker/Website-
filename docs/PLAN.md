@@ -501,7 +501,7 @@ Nothing reaches production without passing automatic tests, a preview check and 
 
 1. Work on a branch; open a pull request.
 2. CI runs all tests; a preview site is built automatically.
-3. Review the preview and the code; merge to main.
+3. Review the preview and the code; merge to the main branch (`claude/nice-planck-rqtgp6`).
 4. Deploy to staging, run smoke tests, then deploy to production.
 5. Risky features go out behind feature flags to a small share of users first.
 6. Database changes are forward-only migrations; risky ones ship with a tested rollback script.
