@@ -195,7 +195,7 @@ Format: `ID` task · **needs:** task IDs · **done when:** the check that proves
 - [ ] P11-04 Cost alerts and spend caps for Vercel, Supabase, Cloudflare, Render, Upstash and AI APIs · **needs:** P0-02.
 - [ ] P11-05 Secrets rotation schedule and least-privilege keys · **needs:** P0-08.
 - [ ] P11-06 Incident runbook and breach response plan; `support@`, `abuse@` and `security@` addresses · **needs:** P11-02.
-- [ ] P11-07 Vulnerability disclosure policy page linked from `security.txt` · **needs:** P0-10.
+- [x] P11-07 Vulnerability disclosure policy page linked from `security.txt` · **needs:** P0-10. (#23)
 - [ ] P11-08 Data map (records of processing), public subprocessor list, retention job that deletes expired data · **needs:** P1-07, P0-17.
 - [ ] P11-09 Recovery targets (at most 15 minutes of data lost, service back within 4 hours) and a quarterly restore drill · **needs:** P11-01 · **done when:** a restore into staging is documented.
 - [ ] P11-10 **[YOU]** Hire an outside penetration test before launch; Claude fixes the findings · **needs:** P4-04, P5-07, P7-02.

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildSecurityTxt,
+  contactLabel,
+  readSecurityContacts,
   readSecurityTxtConfig,
   securityTxtExpiry,
 } from "@/server/security/security-txt";
@@ -32,6 +34,9 @@ describe("readSecurityTxtConfig", () => {
     ]);
     expect(config?.canonical.href).toBe(
       "https://ai-market.example/.well-known/security.txt",
+    );
+    expect(config?.policy.href).toBe(
+      "https://ai-market.example/security/disclosure",
     );
   });
 
@@ -111,8 +116,42 @@ describe("buildSecurityTxt", () => {
         "Expires: 2027-01-03T00:00:00Z",
         "Preferred-Languages: en",
         "Canonical: https://ai-market.example/.well-known/security.txt",
+        "Policy: https://ai-market.example/security/disclosure",
         "",
       ].join("\n"),
     );
+  });
+});
+
+describe("readSecurityContacts", () => {
+  it.each([undefined, "", "  "])("returns null while unset: %j", (value) => {
+    expect(readSecurityContacts(value)).toBeNull();
+  });
+
+  it("reads the contacts without the site URL", () => {
+    expect(
+      readSecurityContacts("mailto:security@ai-market.example")?.map(
+        (url) => url.href,
+      ),
+    ).toEqual(["mailto:security@ai-market.example"]);
+  });
+
+  it("throws on an invalid entry", () => {
+    expect(() => readSecurityContacts("security@ai-market.example")).toThrow(
+      /SECURITY_TXT_CONTACT/,
+    );
+  });
+});
+
+describe("contactLabel", () => {
+  it.each([
+    ["mailto:security@ai-market.example", "security@ai-market.example"],
+    ["tel:+1-201-555-0123", "+1-201-555-0123"],
+    [
+      "https://ai-market.example/security",
+      "https://ai-market.example/security",
+    ],
+  ])("shows %s as %s", (uri, label) => {
+    expect(contactLabel(new URL(uri))).toBe(label);
   });
 });
