@@ -143,7 +143,8 @@ test.describe("design tokens", () => {
     const fonts = requests.filter((url) => url.pathname.endsWith(".woff2"));
     expect(fonts.length).toBeGreaterThan(0);
     for (const font of fonts) {
-      expect(font.pathname).toMatch(/^\/_next\/static\/media\//);
+      // Vercel builds serve them from /_next/static/immutable/media/.
+      expect(font.pathname).toMatch(/^\/_next\/static\/(immutable\/)?media\//);
     }
     expect(
       requests
