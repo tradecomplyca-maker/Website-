@@ -1,6 +1,8 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
+import { servesPseudoLocale } from "./src/i18n/locales";
 import { monitoringBuild } from "./src/lib/monitoring/build";
 import { buildSecurityHeaders } from "./src/server/security/headers";
 
@@ -29,9 +31,17 @@ const nextConfig: NextConfig = {
   // CLAUDE.md is the only agent instruction file. Without this, `next dev`
   // writes its own AGENTS.md into the repo root on every start.
   agentRules: false,
-  // The monitoring environment and release, resolved once above and written
-  // into the browser and server code alike, so both tag errors the same way.
-  env: monitoring.builtValues,
+  env: {
+    // The monitoring environment and release, resolved once above and
+    // written into the browser and server code alike, so both tag errors
+    // the same way.
+    ...monitoring.builtValues,
+    // Whether this build routes the en-XA pseudo-locale (D-026, D-031):
+    // preview, test and development builds only, never production
+    // (src/i18n/locales.ts). Written in at build time, so the proxy and the
+    // pages agree and nothing set at runtime can turn it on.
+    I18N_PSEUDO_LOCALE: servesPseudoLocale(process.env) ? "1" : "",
+  },
   experimental: {
     // Upgrades go through Renovate and the upgrade calendar (P0-07, P11-11),
     // not prompts from `next dev` and `next build`.
@@ -69,9 +79,16 @@ const nextConfig: NextConfig = {
   },
 };
 
+// next-intl (P0-13, D-031): points its server functions at the request
+// config, src/i18n/request.ts.
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
 // Sentry's build step: release, source map upload (only with all three
 // SENTRY_* credentials) and bundle size options (src/lib/monitoring/build.ts).
-const config = withSentryConfig(nextConfig, monitoring.sentryOptions);
+const config = withSentryConfig(
+  withNextIntl(nextConfig),
+  monitoring.sentryOptions,
+);
 
 // withSentryConfig turns on Next.js's clientTraceMetadata experiment, which
 // writes `sentry-trace` and `baggage` meta tags (the release, environment,

@@ -28,8 +28,12 @@ const DISABLED_FEATURES = [
 ];
 
 // Every page, checked in the browser for policy violations. A pull request
-// that adds a page adds it here (.claude/rules/ui.md).
-const PAGES = ["/"];
+// that adds a page adds it here (.claude/rules/ui.md). /en-XA is the home
+// page in the pseudo-locale, which test and preview builds serve (D-031).
+const PAGES = ["/", "/en-XA"];
+
+// Locale redirects from src/proxy.ts (D-031): English has no prefix.
+const LOCALE_REDIRECTS = ["/en", "/en/sell"];
 
 const MISSING_PAGE = "/p0-10-header-scan-missing-page";
 
@@ -242,6 +246,17 @@ test.describe("security headers", () => {
       if (contentType.startsWith("text/html")) {
         await expectNoncedPage(response, path);
       }
+    }
+  });
+
+  test("locale redirects carry the static headers and the strict policy", async ({
+    request,
+  }) => {
+    for (const path of LOCALE_REDIRECTS) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(307);
+      expectStaticHeaders(response, path);
+      expectStrictPolicy(response, path);
     }
   });
 
