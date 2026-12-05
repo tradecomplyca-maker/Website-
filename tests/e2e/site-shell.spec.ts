@@ -454,9 +454,12 @@ test.describe("cookie consent", () => {
 
   test("a Global Privacy Control signal counts as Reject all: no banner, no cookie", async ({
     browser,
+    extraHTTPHeaders,
   }) => {
+    // Options given here replace the project's, so keep its headers (the
+    // Vercel bypass on a preview run).
     const context = await browser.newContext({
-      extraHTTPHeaders: { "Sec-GPC": "1" },
+      extraHTTPHeaders: { ...extraHTTPHeaders, "Sec-GPC": "1" },
     });
     const page = await context.newPage();
     await page.goto("/");
@@ -574,11 +577,19 @@ test.describe("error pages", () => {
 
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page).toHaveTitle(new RegExp(en.NotFoundPage.title));
-    // Next.js adds it to every 404 response; one tag, not two.
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-      "content",
-      "noindex",
-    );
+    // Next.js adds it to every 404 response; one tag, not two. On Vercel the
+    // 404 status comes from the platform's routing rather than the render,
+    // so its build leaves the tag out; the 404 status alone keeps the page
+    // out of search results.
+    const robots = page.locator('meta[name="robots"]');
+    if (testsDeployment) {
+      expect(await robots.count()).toBeLessThanOrEqual(1);
+      for (const tag of await robots.all()) {
+        await expect(tag).toHaveAttribute("content", "noindex");
+      }
+    } else {
+      await expect(robots).toHaveAttribute("content", "noindex");
+    }
     await expect(page.getByRole("banner")).toBeVisible();
     await expect(page.getByRole("contentinfo")).toBeVisible();
     await expect(page.getByRole("main")).toContainText(en.NotFoundPage.text);

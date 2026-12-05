@@ -129,8 +129,17 @@ test("leaves routes outside the locale segment alone", async ({ request }) => {
   const securityTxt = await request.get("/.well-known/security.txt", {
     maxRedirects: 0,
   });
-  expect(securityTxt.status()).toBe(200);
-  expect(securityTxt.headers()["content-type"]).toContain("text/plain");
+  // A deployment without SECURITY_TXT_CONTACT serves the route's own 404
+  // (as in security-txt.spec.ts); the local test server always has it.
+  const securityTxtUnset =
+    Boolean(process.env.PLAYWRIGHT_BASE_URL?.trim()) &&
+    securityTxt.status() === 404;
+  if (securityTxtUnset) {
+    expect(securityTxt.headers().location).toBeUndefined();
+  } else {
+    expect(securityTxt.status()).toBe(200);
+    expect(securityTxt.headers()["content-type"]).toContain("text/plain");
+  }
 
   // The error monitoring tunnel answers only POST (D-025).
   const tunnel = await request.get("/api/monitoring", { maxRedirects: 0 });

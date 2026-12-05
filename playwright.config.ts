@@ -39,10 +39,13 @@ const vercelBypassHeaders: Record<string, string> | undefined =
   vercelBypassSecret
     ? {
         "x-vercel-protection-bypass": vercelBypassSecret,
-        // Vercel's documented setting for browser tests: it also sets a
-        // bypass cookie for the deployment, so later in-browser requests
-        // aren't challenged.
-        "x-vercel-set-bypass-cookie": "true",
+        // Keeps the Vercel Toolbar out of the page: it injects inline
+        // styles and a vercel.live frame that our CSP rightly blocks.
+        "x-vercel-skip-toolbar": "1",
+        // No x-vercel-set-bypass-cookie: Playwright already sends the bypass
+        // header with every request, and that setting answers with a redirect
+        // and a _vercel_jwt cookie, which the no-redirect and no-cookie tests
+        // would report as ours.
       }
     : undefined;
 

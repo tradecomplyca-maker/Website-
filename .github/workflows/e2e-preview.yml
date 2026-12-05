@@ -85,7 +85,9 @@ jobs:
       # once Deployment Protection is on); playwright.config.ts sends it as a
       # header and turns traces off while it is set, and this job uploads no
       # report, so the secret can't end up in an artifact. GitHub masks it in
-      # the log.
+      # the log. --max-failures stops a broken deployment early: the list
+      # reporter prints each failure's error only when the run ends, and a
+      # run that hits the job's timeout prints none.
       - name: End-to-end tests against the preview deployment
         env:
           DEPLOYMENT_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
@@ -95,4 +97,4 @@ jobs:
             echo "::error::The deployment URL is not an https URL; refusing to test it."
             exit 1
           fi
-          PLAYWRIGHT_BASE_URL="${DEPLOYMENT_URL}" npm run test:e2e
+          PLAYWRIGHT_BASE_URL="${DEPLOYMENT_URL}" npm run test:e2e -- --max-failures=10
