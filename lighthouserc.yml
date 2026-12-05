@@ -1,6 +1,8 @@
 # Lighthouse CI: the performance budgets in .claude/rules/ui.md, checked on
 # every pull request. Any budget break fails the run (and the CI job).
-# Run `npm run build` first; `npm run lhci` serves that production build.
+# Run `npm run build` first; `npm run lhci` serves that production build and
+# calibrates the CPU slowdown to the machine first
+# (scripts/lhci-calibrated.mts, D-036).
 ci:
   collect:
     # Not 3000 (a running `npm run dev`) or 3100 (Playwright), so a run never
@@ -28,9 +30,13 @@ ci:
         - error
         - maxNumericValue: 2500
           aggregationMethod: median
+      # On the calibrated mid-tier phone (D-036); 300 ms, not the 200 ms of
+      # Lighthouse's "good" band, because React and Next.js starting up alone
+      # take about 200 ms there. Interaction to Next Paint from real users
+      # (P10-09) is the measure that counts.
       total-blocking-time:
         - error
-        - maxNumericValue: 200
+        - maxNumericValue: 300
           aggregationMethod: median
       cumulative-layout-shift:
         - error

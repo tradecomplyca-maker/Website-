@@ -39,7 +39,7 @@ Page layouts and the full component list are in `docs/UI.md`; these are the rule
 | Measure | Budget (mid-range phone, 4G) | Checked by |
 | --- | --- | --- |
 | Largest Contentful Paint | under 2.5 s | Lighthouse CI on every pull request |
-| Total Blocking Time (lab stand-in for responsiveness) | under 200 ms | Lighthouse CI on every pull request |
+| Total Blocking Time (lab stand-in for responsiveness) | under 300 ms on the calibrated phone (D-036) | Lighthouse CI on every pull request |
 | Cumulative Layout Shift | under 0.1 | Lighthouse CI on every pull request |
 | Client JavaScript per page | under 170 KB gzipped | Lighthouse CI on every pull request |
 | Interaction to Next Paint | under 200 ms | Real-user monitoring in production (Lighthouse can't measure it) |

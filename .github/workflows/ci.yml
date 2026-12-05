@@ -224,6 +224,16 @@ jobs:
       - name: Lighthouse CI performance budgets
         run: npm run lhci
 
+      # Each run's Total Blocking Time and the runner's CPU score, in the log,
+      # so calibrating the CPU throttling (D-021) needs no report download.
+      - name: Print each run's TBT and CPU score
+        if: ${{ !cancelled() }}
+        run: >-
+          jq -r '"TBT \(.audits["total-blocking-time"].numericValue | round) ms,
+          benchmarkIndex \(.environment.benchmarkIndex | round),
+          cpuSlowdownMultiplier \(.configSettings.throttling.cpuSlowdownMultiplier)"'
+          .lighthouseci/lhr-*.json
+
       # Reports stay private to the repository; nothing is uploaded to
       # Lighthouse's public temporary storage.
       - name: Upload the Lighthouse reports
