@@ -5,5 +5,50 @@
   },
   "HomePage": {
     "title": "AI Market"
+  },
+  "SiteHeader": {
+    "skipToContent": "Skip to main content",
+    "brand": "AI Market"
+  },
+  "SiteFooter": {
+    "brand": "AI Market"
+  },
+  "ThemePicker": {
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "error": "We couldn't change the theme. Try again."
+  },
+  "Consent": {
+    "bannerLabel": "Cookie choices",
+    "bannerText": "We use cookies the site needs to work, such as the one that remembers this choice. With your permission, we would also use analytics cookies to learn how people use the site. They stay off unless you turn them on.",
+    "acceptAll": "Accept all",
+    "rejectAll": "Reject all",
+    "customize": "Customize",
+    "settingsButton": "Cookie settings",
+    "settingsTitle": "Cookie settings",
+    "settingsDescription": "Choose which cookies we may use. You can change this at any time with the Cookie settings button at the bottom of every page.",
+    "necessaryLabel": "Necessary cookies",
+    "necessaryDescription": "Keep the site working and secure, and remember your cookie and theme choices. Always on.",
+    "analyticsLabel": "Analytics cookies",
+    "analyticsDescription": "Help us learn how people use the site, with an ID for your browser that doesn't say who you are.",
+    "gpcNote": "Your browser sends a Global Privacy Control signal, so analytics cookies stay off unless you turn them on here.",
+    "save": "Save choices",
+    "saving": "Saving",
+    "close": "Close",
+    "saved": "Your cookie choices are saved.",
+    "error": "We couldn't save your cookie choices. Try again."
+  },
+  "NotFoundPage": {
+    "title": "Page not found",
+    "text": "There is no page at this address. It may have moved, or the link may be wrong.",
+    "home": "Go to the home page"
+  },
+  "ErrorPage": {
+    "title": "Something went wrong",
+    "text": "We couldn't show this page. Try again, or go to the home page.",
+    "retry": "Try again",
+    "home": "Go to the home page"
   }
 }

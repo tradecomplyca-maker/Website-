@@ -2,9 +2,9 @@
 // relative imports only, so next.config.ts can import it too.
 
 import { PSEUDO_LOCALE } from "../lib/pseudo-locale";
+import { DEFAULT_LOCALE } from "./default-locale";
 
-/** English is the default, served without a prefix: `/` and `/sell`. */
-export const DEFAULT_LOCALE = "en";
+export { DEFAULT_LOCALE };
 
 /**
  * The locales real users get. The language picker, the sitemap and

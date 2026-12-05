@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { localeDirection } from "@/i18n/direction";
+import { THEME_COOKIE, themeAttribute } from "@/lib/theme";
 import { requestNonce } from "@/server/security/nonce";
 import { inter, jetbrainsMono } from "@/styles/fonts";
 import "@/styles/globals.css";
@@ -34,13 +36,19 @@ export default async function RootLayout({
   // logical CSS properties. English outside the locale routes (D-031).
   const locale = await getLocale();
 
+  // The theme the visitor picked in the footer (P0-14, D-024, D-032), set
+  // on <html> by the server so the page arrives in it, with no script and
+  // no flash. Without a choice there is no data-theme attribute and the
+  // operating system's preference decides.
+  const theme = themeAttribute((await cookies()).get(THEME_COOKIE)?.value);
+
   // The font classes define --font-inter and --font-jetbrains-mono, which the
-  // stylesheet's font tokens read. No data-theme attribute: the operating
-  // system's preference decides until a saved choice sets one (P0-14).
+  // stylesheet's font tokens read.
   return (
     <html
       lang={locale}
       dir={localeDirection(locale)}
+      data-theme={theme}
       className={`${inter.variable} ${jetbrainsMono.variable}`}
     >
       <head>{nonce ? <meta name="csp-nonce" nonce={nonce} /> : null}</head>

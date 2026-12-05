@@ -422,9 +422,15 @@
      screen they cover. Focus moved with Tab and in-page links then scroll
      what they reach out from under them (WCAG 2.4.11), and the end of every
      page can scroll clear of them, so no submit or buy button stays hidden
-     (D-029). */
+     (D-029). The sticky site header sets --header-space to its height
+     (src/components/features/header-space.tsx, D-032), so what focus
+     reaches also scrolls out from under the header; toasts on laptops sit
+     below the header, so their band already includes it. */
   html {
-    scroll-padding-block: var(--toast-space-block-start, 0px)
+    scroll-padding-block: max(
+        var(--header-space, 0px),
+        var(--toast-space-block-start, 0px)
+      )
       var(--toast-space-block-end, 0px);
   }
 
