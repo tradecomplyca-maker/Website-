@@ -5,7 +5,7 @@ Every analytics event the site sends. Add an event here in the same pull request
 ## Rules
 
 - No directly identifying data in events: no emails, names, IP addresses, payment details or free-text messages. The only link to a person is `user_id`, a pseudonymous internal id, which is still personal data under GDPR: it is covered by the privacy policy and anonymized when the account is deleted.
-- Search text is stored truncated to 100 characters, with emails and long digit strings removed.
+- Search text is stored truncated to 100 characters, after links, anything with an `@` (emails, handles) and runs of 7 or more digits (phone, card and account numbers) are replaced with placeholders (D-034).
 - Money, scan and payout events are sent from the server, which is the source of truth. View and click events come from the browser.
 - Until a visitor accepts analytics cookies, send only events with no device or session identifiers. Ask with `hasConsent("analytics")` from `src/server/consent`, which reads the consent cookie and counts a Global Privacy Control signal as a refusal (D-032).
 - Events are kept for 25 months, then deleted.
@@ -14,12 +14,12 @@ Every analytics event the site sends. Add an event here in the same pull request
 
 | Property | Type | Notes |
 | --- | --- | --- |
-| `event_id` | uuid | unique per event, for de-duplication |
-| `occurred_at` | ISO 8601 UTC | |
+| `event_id` | uuid | unique per event, for de-duplication; sent as PostHog's event `uuid` |
+| `occurred_at` | ISO 8601 UTC | sent as PostHog's event `timestamp` |
 | `user_id` | uuid or null | internal id, null when signed out |
 | `session_id` | string or null | null before analytics consent |
 | `locale` | string | for example `en`, `es` |
-| `device_type` | `desktop`, `tablet`, `phone` | |
+| `device_type` | `desktop`, `tablet`, `phone` or null | null for server events no visitor request caused, such as a Stripe webhook or a scan result |
 | `app_version` | string | git commit short hash |
 
 ## Buyer events

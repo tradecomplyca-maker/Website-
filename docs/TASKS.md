@@ -183,7 +183,7 @@ Format: `ID` task · **needs:** task IDs · **done when:** the check that proves
 - [ ] P10-04 Accessibility to WCAG 2.2 AA: axe tests on key pages, a keyboard-only pass, screen-reader spot checks, accessibility statement · **needs:** P6-04.
 - [ ] P10-05 Visual regression tests for every key page at 375, 768 and 1280 px in light and dark mode, plus a final sweep that every page passes the P0-18 checks · **needs:** P10-04, P0-18.
 - [ ] P10-06 Load tests (k6) for search and checkout · **needs:** P4-04, P6-02.
-- [ ] P10-07 Analytics with PostHog behind `src/server/analytics` (D-013): events from `docs/EVENTS.md`, bot filtering, consent-aware · **needs:** P0-14.
+- [x] P10-07 Analytics with PostHog behind `src/server/analytics` (D-013): events from `docs/EVENTS.md`, bot filtering, consent-aware · **needs:** P0-14 · PR #18.
 - [ ] P10-08 KPI dashboard for admins · **needs:** P10-07, P4-03.
 - [ ] P10-09 Real-user speed monitoring in production through Sentry (Core Web Vitals, including Interaction to Next Paint) with an alert when a budget is missed · **needs:** P0-09a, P0-09c.
 

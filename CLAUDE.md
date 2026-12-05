@@ -179,6 +179,7 @@ These files in `.claude/rules/` load when you read or edit matching files. Follo
 - Every admin action and money movement writes an audit row.
 - Analytics events are named `object_action` in `snake_case`: `search_performed`, `listing_viewed`, `cart_added`, `checkout_started`, `purchase_completed`, `refund_requested`, `listing_submitted`, `scan_completed`.
 - Every event and its properties are listed in `docs/EVENTS.md`. Events carry no directly identifying data; the only user link is a pseudonymous internal id, anonymized when the account is deleted.
+- Emit an event only through `src/server/analytics` (D-034): `captureEvent(name, properties, { userId, locale, sessionId })` while handling a visitor's request, or `captureBackgroundEvent(name, properties, { userId, locale, eventId, occurredAt })` from a webhook, worker callback or job. Never call PostHog directly. A new event goes into `docs/EVENTS.md` and `src/server/analytics/catalog.ts` in the same pull request (a unit test keeps them equal); properties take narrow kinds (uuid, code, count and so on), never free text, a `SensitiveValue` or an email.
 
 ## Security rules (never weaken)
 
