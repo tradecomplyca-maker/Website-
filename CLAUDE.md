@@ -66,7 +66,7 @@ npm run test:e2e     # playwright, against a fresh production build on port 3100
 npm run test:e2e:dev-ui   # playwright on /dev/ui under next dev (port 3300): axe, keyboard and layout checks of every UI primitive at all six widths
 npx playwright test --grep @responsive        # layout check and screenshots at all six widths
 npx playwright test --project=responsive-320  # one width (320, 375, 768, 1024, 1280 or 1920)
-npm run lhci         # Lighthouse CI performance budgets on port 3200; run `npm run build` first
+npm run lhci         # Lighthouse CI performance budgets on port 3200, CPU slowdown calibrated to the machine (D-036); run `npm run build` first
 npm run db:types     # regenerate database types after a migration
 npm run seed:categories  # load docs/CATEGORIES.md into the categories table
 supabase start       # local database
@@ -117,6 +117,7 @@ src/
   i18n/            next-intl (D-031): messages/en.json (+ more languages later), locales.ts (the public list and
                    the en-XA pseudo-locale's build gate), routing.ts, request.ts, navigation.ts, direction.ts
   styles/          globals.css (Tailwind and every design token) and fonts.ts (the two self-hosted fonts)
+scripts/           build and CI tooling run with node (TypeScript), such as lhci-calibrated.mts
 workers/           scan workers (Docker), deployed to Render
 edge/
   download/        Cloudflare Worker for the download domain
