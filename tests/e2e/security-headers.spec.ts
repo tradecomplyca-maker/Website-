@@ -1,5 +1,7 @@
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
 
+import en from "../../src/i18n/messages/en.json";
+
 // The header scanner (P0-10, D-023). It checks the security headers and the
 // Content Security Policy that the production build actually sends, written
 // out here independently of src/server/security/headers.ts, so a header that
@@ -290,28 +292,48 @@ test.describe("security headers", () => {
   test("the 404 page runs under the policy", async ({ page }) => {
     const headerMessages = await recordViolations(page);
 
-    // Next.js's built-in 404 page has an inline <style> without the nonce,
-    // so the policy blocks it and the page shows unstyled. P0-14 replaces
-    // the page; remove this exception then.
-    const isBuiltInNotFoundStyle = (violation: CspViolation) =>
-      violation.directive === "style-src-elem" &&
-      violation.blockedURI === "inline";
-    const unexpectedViolations = async () =>
-      (await violationsOf(page)).filter((v) => !isBuiltInNotFoundStyle(v));
-
     const response = await page.goto(MISSING_PAGE);
     expect(response?.status()).toBe(404);
-    expect(await unexpectedViolations()).toEqual([]);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("404");
+    expect(await violationsOf(page)).toEqual([]);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      en.NotFoundPage.title,
+    );
     await waitForHydration(page);
 
-    expect(await unexpectedViolations()).toEqual([]);
-    expect(
-      headerMessages.filter(
-        (message) => !message.startsWith("Applying inline style violates"),
-      ),
-    ).toEqual([]);
+    expect(await violationsOf(page)).toEqual([]);
+    expect(headerMessages).toEqual([]);
   });
+
+  // Two error pages Next.js sends as an empty shell the browser fills in
+  // (D-032): a server error (from the failing page that only the local test
+  // build has) and a path the locale layout refuses.
+  for (const [path, status] of [
+    ["/e2e/server-error", 500],
+    ["/fr", 404],
+  ] as const) {
+    test(`the ${status} page at ${path} runs under the policy`, async ({
+      page,
+      request,
+    }) => {
+      test.skip(
+        status === 500 && Boolean(process.env.PLAYWRIGHT_BASE_URL?.trim()),
+        "the failing test page exists only in the local test build",
+      );
+      const direct = await request.get(path);
+      expect(direct.status(), path).toBe(status);
+      expectStaticHeaders(direct, path);
+      await expectNoncedPage(direct, path);
+
+      const headerMessages = await recordViolations(page);
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(status);
+      await waitForHydration(page);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+      expect(await violationsOf(page)).toEqual([]);
+      expect(headerMessages).toEqual([]);
+    });
+  }
 
   // React Aria adds a <style> element at runtime and takes its nonce from a
   // <meta name="csp-nonce"> tag that the root layout renders (D-027).

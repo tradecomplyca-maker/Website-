@@ -52,6 +52,19 @@ const TOP_PRICE = formatMoney(STRESS_LISTINGS[0].price);
 test.beforeEach(async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
+  // Only the page's content is kept, without the site's frame (the cookie
+  // banner, the sticky header and the footer, P0-14), so the test's
+  // elements are the only layers. The frame is checked as part of every
+  // page in the page tests (tests/e2e/site-shell.spec.ts). After hydration,
+  // or React would put the frame back; React Aria adds this style once its
+  // buttons have hydrated.
+  await expect(page.locator("style#react-aria-pressable-style")).toBeAttached();
+  await page.evaluate(() => {
+    const main = document.querySelector("main");
+    if (main === null) throw new Error("the home page has no <main>");
+    document.body.replaceChildren(main);
+    document.documentElement.style.removeProperty("--header-space");
+  });
   // The page itself passes, so every failure below comes from the test's element.
   expect(await checkLayout(page)).toEqual([]);
 });
@@ -549,6 +562,39 @@ test("dialogs fit the screen, show above the header and keep their buttons clear
   expect(issues[0]?.message).toContain(
     'covers <button#harness-apply> "Apply filters"',
   );
+});
+
+test("a dialog's backdrop and panel count as one dialog above the header, which still may not cover them", async ({
+  page,
+}) => {
+  const header = (layer: string) =>
+    `position: sticky; inset-block-start: 0; block-size: 64px; z-index: var(--z-index-${layer}); background: var(--color-canvas)`;
+  await inject(
+    page,
+    `<header id="harness-header" data-layout="header" style="${header("header")}">AI Market</header>`,
+    "body",
+    "afterbegin",
+  );
+  // As src/components/ui/dialog.tsx renders them: siblings, the full-screen
+  // backdrop on the overlay layer and the panel, over the header, above it;
+  // and, as React Aria leaves an open modal, everything but the panel inert,
+  // which the browser's hit test skips.
+  await inject(
+    page,
+    '<div data-layout="dialog" aria-hidden="true" inert style="position: fixed; inset: 0; z-index: var(--z-index-overlay)"></div><div data-layout="dialog" role="dialog" aria-label="Filters" style="position: fixed; inset-block-start: 0; inset-inline: 32px; block-size: 300px; z-index: var(--z-index-dialog); background: var(--color-surface)"><button>Apply filters</button></div>',
+  );
+  await page
+    .locator("#harness-header")
+    .evaluate((element) => element.setAttribute("inert", ""));
+  expect(await checkLayout(page)).toEqual([]);
+
+  // A header raised above both shows on top of each, inert or not.
+  await setStyle(page, "#harness-header", header("toast"));
+  expect(await rulesOf(page)).toEqual(["dialog-covered", "dialog-covered"]);
+  expect(
+    await page.locator("[inert]").count(),
+    "the check puts inert back",
+  ).toBe(2);
 });
 
 // ---- Pseudo-locale --------------------------------------------------------

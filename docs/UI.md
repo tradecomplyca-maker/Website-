@@ -66,7 +66,7 @@ Automated tests run at 320, 375, 768, 1024, 1280 and 1920 px wide (task P0-18; s
 | `layer-covers-content` | The header or a sticky bar covers page text, an image or a control the reader can't scroll out from under: bars pinned to the top (`top` or `inset-block-start` set) are checked at the start of the page, bars pinned to the bottom at the end, so a sticky table header may cover the rows it sticks over. |
 | `layers-overlap` | The header, sticky bars and toasts overlap each other. |
 | `dialog-outside-viewport` | A dialog or sheet reaches past the screen. |
-| `dialog-covered` | The header or a sticky bar shows on top of a dialog. |
+| `dialog-covered` | The header or a sticky bar shows on top of a dialog. The check asks the browser what is on top with `inert` lifted for that moment, because an open modal makes the rest of the page inert; a hit on the dialog's backdrop or its panel counts as the dialog (D-032). |
 | `toast-covers-control` | A toast covers a form's submit button (checked where the toast is pinned, like the bars), or a button, link or field of an open dialog. The buy button sits in the buy bar or buy box, which `layers-overlap` keeps clear of toasts. |
 
 Boxes may touch; 0.5 px is allowed for rounding, so a 321 px element at 320 px fails. Content placed on purpose is measured differently: an absolutely positioned or fixed box (a menu, a badge) holds its own content but may hang outside the box around it, as long as no box that hides overflow cuts it off; a box moved by a transform (a carousel track) may be narrower than its slides. Components declare what they are with `data-layout` on their root element, a space-separated list:
@@ -140,6 +140,17 @@ Order within each page is top to bottom. On phones, side columns stack below the
 
 - Desktop: logo · search bar with a "Ctrl K" hint that opens the command palette · Departments menu · Sell · cart · sign-in button or account menu.
 - Phone: logo · search icon that expands to a full-width bar · cart · menu button that opens a sheet with departments, Sell, and account links.
+- Sticky (`data-layout="header"`, `z-header`); it sets `--header-space` to its height. A skip link comes before it and moves focus to `<main>`. Each item joins with the task that builds its page; the header never links to a page that doesn't exist (D-032).
+
+### Footer (every page)
+
+Help, the legal pages, the status page, the language and currency pickers (each with its task, D-032), the theme picker (System, Light, Dark) and a Cookie settings button that reopens the cookie choices.
+
+### Cookie choices (every page)
+
+- First visit, without a saved choice or a Global Privacy Control signal: a banner at the top of the page, in its flow (not fixed, not a modal), saying what the necessary and the optional cookies do, with Accept all, Reject all and Customize as three buttons that look the same.
+- Customize and the footer's Cookie settings open a dialog: necessary cookies shown as always on, one checkbox per optional category showing the choice in effect, and Save.
+- Everything optional is off until the visitor turns it on. A GPC signal counts as Reject all and the dialog says so. The choice lasts 180 days (D-032).
 
 ### Home `/`
 
@@ -247,7 +258,7 @@ Threads list on the left, the open thread on the right (stacked on phones). Each
 
 ### Error pages
 
-404 and 500 pages keep the header and search bar, say plainly what happened, and offer search and a link home. Never show stack traces.
+404 and 500 pages keep the header and search bar, say plainly what happened, and offer search and a link home. Never show stack traces. The 500 page also offers Try again. Until search exists (P6-02) they offer the link home only (D-032).
 
 ## Components
 
@@ -320,5 +331,6 @@ How primitives are built (D-027):
 | ScanFinding | severity, message, and how to fix it |
 | StatCard | number, label, change from the last period |
 | Chart | line and bar, for seller and admin dashboards |
-| Header, Footer | site-wide |
-| LanguagePicker, CurrencyPicker, ThemeToggle | in the footer and the account menu |
+| Header, Footer, SkipLink | site-wide, in `SiteShell` (D-032) |
+| CookieBanner, CookieSettingsDialog, CookieSettingsButton | the cookie choices; the dialog loads when first opened |
+| LanguagePicker, CurrencyPicker, ThemePicker | in the footer and the account menu |

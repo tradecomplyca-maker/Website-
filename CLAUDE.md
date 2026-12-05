@@ -88,6 +88,7 @@ src/
   app/
     [locale]/      every page lives under the locale segment (next-intl)
       (public)/    home, search, d/[department], l/[slug], s/[seller]
+      e2e/         test-only pages (`page.e2e.ts`), such as one that fails on the server for the 500 page test; built only for the local end-to-end build, never on Vercel
       account/     sign-in, sign-up, security, privacy settings
       checkout/    cart and checkout
       library/     owned items, orders, subscriptions
@@ -104,10 +105,11 @@ src/
     dev/           development-only pages (`page.dev.tsx`), such as the /dev/ui token gallery; no locale segment, left out of production builds
   components/
     ui/            design system: Button, Input, Card, Badge, Table, Dialog, Toast; one kebab-case file each, icons.tsx for the hand-drawn icons
-    features/      composed components per area (listing-card, risk-badge, ...)
+    features/      composed components per area (listing-card, risk-badge, ...); site-shell.tsx is every page's frame: skip link, cookie banner, header, footer (D-032)
   emails/          React Email templates
   server/          server-only; never import from client components. One folder per concern:
-                   auth, db, payments, scan, jobs, storage, email, ratelimit, analytics, sandbox, flags, security, monitoring
+                   auth, db, payments, scan, jobs, storage, email, ratelimit, analytics, sandbox, flags, security, monitoring,
+                   consent (readConsent and hasConsent: the one way to ask whether an optional cookie category is allowed), theme
   lib/             pure shared helpers: money, dates, slugs, design-token parsing and contrast,
                    monitoring/ (browser-safe, not pure: shared Sentry settings and the scrubber, the build settings, and the SDK entry of the lazily loaded browser chunk)
   schemas/         zod schemas shared by forms and API

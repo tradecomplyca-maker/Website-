@@ -7,7 +7,7 @@ Every analytics event the site sends. Add an event here in the same pull request
 - No directly identifying data in events: no emails, names, IP addresses, payment details or free-text messages. The only link to a person is `user_id`, a pseudonymous internal id, which is still personal data under GDPR: it is covered by the privacy policy and anonymized when the account is deleted.
 - Search text is stored truncated to 100 characters, with emails and long digit strings removed.
 - Money, scan and payout events are sent from the server, which is the source of truth. View and click events come from the browser.
-- Until a visitor accepts analytics cookies, send only events with no device or session identifiers.
+- Until a visitor accepts analytics cookies, send only events with no device or session identifiers. Ask with `hasConsent("analytics")` from `src/server/consent`, which reads the consent cookie and counts a Global Privacy Control signal as a refusal (D-032).
 - Events are kept for 25 months, then deleted.
 
 ## Properties on every event
