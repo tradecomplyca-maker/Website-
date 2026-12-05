@@ -454,9 +454,12 @@ test.describe("cookie consent", () => {
 
   test("a Global Privacy Control signal counts as Reject all: no banner, no cookie", async ({
     browser,
+    extraHTTPHeaders,
   }) => {
+    // Options given here replace the project's, so keep its headers (the
+    // Vercel bypass on a preview run).
     const context = await browser.newContext({
-      extraHTTPHeaders: { "Sec-GPC": "1" },
+      extraHTTPHeaders: { ...extraHTTPHeaders, "Sec-GPC": "1" },
     });
     const page = await context.newPage();
     await page.goto("/");
