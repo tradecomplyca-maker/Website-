@@ -4,7 +4,10 @@
 # gets 2,000 minutes a month. The paths are the gallery, everything its page
 # and the root layout import, the proxy and headers every response passes,
 # the build settings and dependencies, and the tests themselves; a change to
-# one of those inputs adds its path here. A manual run tests any commit.
+# one of those inputs adds its path here. The message files are left out:
+# the components take their text as props and the gallery reads only the
+# Metadata messages, so new page text can't break these tests. A manual run
+# tests any commit.
 name: dev-ui
 
 on:
@@ -17,6 +20,7 @@ on:
       - "src/styles/**"
       - "src/lib/**"
       - "src/i18n/**"
+      - "!src/i18n/messages/**"
       - "src/proxy.ts"
       - "src/instrumentation*.ts"
       - "src/server/security/**"
@@ -39,6 +43,7 @@ on:
       - "src/styles/**"
       - "src/lib/**"
       - "src/i18n/**"
+      - "!src/i18n/messages/**"
       - "src/proxy.ts"
       - "src/instrumentation*.ts"
       - "src/server/security/**"

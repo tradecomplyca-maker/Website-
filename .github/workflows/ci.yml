@@ -74,6 +74,9 @@ jobs:
   # here shows on the job but doesn't fail the run.
   node-26:
     name: node-26
+    # Informational only, so it skips pull requests and runs on pushes to the
+    # main branch and manual runs, to save CI minutes (D-035).
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     continue-on-error: true
