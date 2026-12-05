@@ -1,6 +1,6 @@
 // /.well-known/security.txt (RFC 9116; P0-10, D-023): tells security
-// researchers how to report a vulnerability. The vulnerability disclosure
-// policy page adds a `Policy` field in P11-07.
+// researchers how to report a vulnerability, and links the vulnerability
+// disclosure policy page (P11-07, D-037).
 
 // RFC 9116 allows mailto:, https: and tel: contact URIs; a web URI must be
 // https.
@@ -15,9 +15,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const SECURITY_TXT_PATH = "/.well-known/security.txt";
 
+/** The disclosure policy page's address in the default locale (no prefix). */
+export const DISCLOSURE_POLICY_PATH = "/security/disclosure";
+
 export interface SecurityTxtConfig {
   contacts: URL[];
   canonical: URL;
+  policy: URL;
 }
 
 export interface SecurityTxtEnv {
@@ -51,6 +55,31 @@ function parseSiteUrl(value: string): URL {
 }
 
 /**
+ * Reads SECURITY_TXT_CONTACT: null while it is unset, the contact URIs
+ * otherwise. Throws on an invalid entry. The disclosure policy page lists
+ * the same contacts.
+ */
+export function readSecurityContacts(
+  contact: string | undefined,
+): URL[] | null {
+  const value = contact?.trim();
+  if (!value) {
+    return null;
+  }
+  return value.split(",").map((entry) => parseContact(entry.trim()));
+}
+
+/**
+ * What a reader sees for a contact: the address of a mailto: URI, the
+ * number of a tel: URI, the whole URL otherwise.
+ */
+export function contactLabel(contact: URL): string {
+  return contact.protocol === "mailto:" || contact.protocol === "tel:"
+    ? decodeURIComponent(contact.pathname)
+    : contact.href;
+}
+
+/**
  * Reads the settings the file needs. Returns null while either is unset: the
  * contact address and the domain are owner decisions (P0-01, P0-02), and no
  * file is better than one with a made-up address. A value that is set but
@@ -60,18 +89,20 @@ export function readSecurityTxtConfig({
   contact,
   siteUrl,
 }: SecurityTxtEnv): SecurityTxtConfig | null {
-  const contactValue = contact?.trim();
+  const contacts = readSecurityContacts(contact);
   const siteUrlValue = siteUrl?.trim();
-  if (!contactValue || !siteUrlValue) {
+  if (contacts === null || !siteUrlValue) {
     return null;
   }
 
-  const contacts = contactValue
-    .split(",")
-    .map((entry) => parseContact(entry.trim()));
-  // The file must live at the origin's root, whatever path the site URL has.
-  const canonical = new URL(SECURITY_TXT_PATH, parseSiteUrl(siteUrlValue));
-  return { contacts, canonical };
+  // The file and the policy page live at the origin's root, whatever path
+  // the site URL has.
+  const site = parseSiteUrl(siteUrlValue);
+  return {
+    contacts,
+    canonical: new URL(SECURITY_TXT_PATH, site),
+    policy: new URL(DISCLOSURE_POLICY_PATH, site),
+  };
 }
 
 /**
@@ -100,6 +131,7 @@ export function buildSecurityTxt(config: SecurityTxtConfig, now: Date): string {
     ["Expires", formatDateTime(securityTxtExpiry(now))],
     ["Preferred-Languages", "en"],
     ["Canonical", config.canonical.href],
+    ["Policy", config.policy.href],
   ];
   return fields.map(([name, value]) => `${name}: ${value}\n`).join("");
 }

@@ -32,7 +32,7 @@ const DISABLED_FEATURES = [
 // Every page, checked in the browser for policy violations. A pull request
 // that adds a page adds it here (.claude/rules/ui.md). /en-XA is the home
 // page in the pseudo-locale, which test and preview builds serve (D-031).
-const PAGES = ["/", "/en-XA"];
+const PAGES = ["/", "/en-XA", "/security/disclosure"];
 
 // Locale redirects from src/proxy.ts (D-031): English has no prefix.
 const LOCALE_REDIRECTS = ["/en", "/en/sell"];

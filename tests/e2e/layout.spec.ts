@@ -16,7 +16,7 @@ import { RESPONSIVE_TAG } from "./support/viewports";
 
 // A pull request that adds a page adds it here (.claude/rules/ui.md), as it
 // does to tests/e2e/security-headers.spec.ts.
-const PAGES = ["/"];
+const PAGES = ["/", "/security/disclosure"];
 
 for (const path of PAGES) {
   test.describe(`${path} layout`, { tag: RESPONSIVE_TAG }, () => {

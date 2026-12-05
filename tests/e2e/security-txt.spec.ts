@@ -52,10 +52,17 @@ test("/.well-known/security.txt follows RFC 9116", async ({ request }) => {
     /^https:\/\/[^/]+\/\.well-known\/security\.txt$/,
   );
 
+  const policy = valuesOf("Policy");
+  expect(policy).toHaveLength(1);
+  expect(policy[0]).toMatch(/^https:\/\/[^/]+\/security\/disclosure$/);
+
   if (!testsExternalServer) {
     expect(contacts).toEqual([securityTxtTestEnv.SECURITY_TXT_CONTACT]);
     expect(canonical).toEqual([
       `${securityTxtTestEnv.NEXT_PUBLIC_SITE_URL}/.well-known/security.txt`,
+    ]);
+    expect(policy).toEqual([
+      `${securityTxtTestEnv.NEXT_PUBLIC_SITE_URL}/security/disclosure`,
     ]);
   }
 });

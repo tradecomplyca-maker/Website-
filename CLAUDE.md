@@ -87,7 +87,7 @@ src/
   instrumentation-client.ts  browser error monitoring: loads Sentry only on the first uncaught error; never imports src/server
   app/
     [locale]/      every page lives under the locale segment (next-intl)
-      (public)/    home, search, d/[department], l/[slug], s/[seller]
+      (public)/    home, search, d/[department], l/[slug], s/[seller], security/disclosure (the vulnerability disclosure policy)
       e2e/         test-only pages (`page.e2e.ts`), such as one that fails on the server for the 500 page test; built only for the local end-to-end build, never on Vercel
       account/     sign-in, sign-up, security, privacy settings
       checkout/    cart and checkout

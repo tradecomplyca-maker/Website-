@@ -50,5 +50,64 @@
     "text": "We couldn't show this page. Try again, or go to the home page.",
     "retry": "Try again",
     "home": "Go to the home page"
+  },
+  "DisclosurePolicy": {
+    "title": "Vulnerability disclosure policy",
+    "description": "How to report a security weakness in AI Market, what you may test, and what we do in return.",
+    "updated": "Last updated <time>{date}</time>",
+    "intro": "We want AI Market to be safe for everyone who buys and sells here. If you find a security weakness in our site, please tell us. This page says what you may test, how to report what you find, and what we do in return.",
+    "authorization": {
+      "heading": "If you follow this policy",
+      "text": "If you make a good-faith effort to follow this policy while you research, we will treat your research as authorized, work with you to understand and fix the issue quickly, and not recommend or pursue legal action over it. If someone else takes legal action over research you did under this policy, we will make it known that your research was authorized."
+    },
+    "guidelines": {
+      "heading": "Guidelines",
+      "items": {
+        "reportEarly": "Tell us as soon as you can after you find a real or possible security issue.",
+        "avoidHarm": "Do all you can to avoid harming anyone's privacy, slowing or interrupting the site for others, and destroying or changing data.",
+        "minimalExploit": "Use an exploit only as far as you need to confirm that a weakness exists. Don't use it to take data, to keep access to our systems, or to reach other systems.",
+        "ownAccounts": "Test only with accounts you own, or with the account holder's written permission.",
+        "privateData": "If you come across personal data, payment details or other private information, stop, tell us, and don't keep, share or use it.",
+        "waitForFix": "Give us reasonable time to fix the issue before you tell anyone else about it."
+      }
+    },
+    "notAllowed": {
+      "heading": "Testing that isn't allowed",
+      "items": {
+        "denialOfService": "Denial-of-service tests, or high-volume automated scanning that slows the site for others.",
+        "socialEngineering": "Social engineering, such as phishing, aimed at our staff, sellers or buyers.",
+        "physical": "Physical tests of offices or data centers.",
+        "harmfulFiles": "Uploading files that hold working malware. To test our file scanning, use the EICAR test file.",
+        "spam": "Sending spam or unwanted messages to other users."
+      }
+    },
+    "scope": {
+      "heading": "What's in scope",
+      "inScope": "This website, its API, and the download domain we use to deliver files.",
+      "outOfScopeIntro": "Not in scope:",
+      "items": {
+        "sellerProducts": "Products that sellers list here. Report a weakness in one to its seller.",
+        "providers": "Services run by other companies that we use, such as payment processing and hosting. Report a weakness in one to that company."
+      },
+      "harmfulListing": "If a listing holds malware or does something it doesn't disclose, report it to us at the address below, even though the product itself isn't in scope.",
+      "unsure": "If you aren't sure whether something is in scope, ask us before you test it."
+    },
+    "reporting": {
+      "heading": "How to report",
+      "sendTo": "Send your report to:",
+      "unavailable": "The address for reports will be listed here before the site launches.",
+      "include": "Please say where the weakness is (the address, page or API endpoint), what it could let an attacker do, and how to reproduce it, with any proof-of-concept code. Include no more of anyone's personal data than you need to show the issue.",
+      "anonymous": "You may report anonymously. Reports in English help us act fastest."
+    },
+    "response": {
+      "heading": "What you can expect from us",
+      "items": {
+        "acknowledge": "We will confirm that we received your report within 3 business days.",
+        "updates": "We will tell you whether we can confirm the issue, keep you updated while we fix it, and tell you when it's fixed.",
+        "credit": "If we publish a note about the fix, we will credit you by name if you'd like.",
+        "noReward": "We don't pay rewards for reports at this time."
+      }
+    },
+    "questions": "Questions about this policy can go to the same address."
   }
 }
