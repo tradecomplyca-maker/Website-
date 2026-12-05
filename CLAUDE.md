@@ -109,7 +109,8 @@ src/
   emails/          React Email templates
   server/          server-only; never import from client components. One folder per concern:
                    auth, db, payments, scan, jobs, storage, email, ratelimit, analytics, sandbox, flags, security, monitoring,
-                   consent (readConsent and hasConsent: the one way to ask whether an optional cookie category is allowed), theme
+                   consent (readConsent and hasConsent: the one way to ask whether an optional cookie category is allowed), theme,
+                   crypto (field encryption and blind indexes, D-033: every module starts with `import "server-only"`, and lint allows imports of it only inside src/server)
   lib/             pure shared helpers: money, dates, slugs, design-token parsing and contrast,
                    monitoring/ (browser-safe, not pure: shared Sentry settings and the scrubber, the build settings, and the SDK entry of the lazily loaded browser chunk)
   schemas/         zod schemas shared by forms and API
@@ -133,7 +134,7 @@ docs/
   UI.md            page-by-page specs and the component list
   EVENTS.md        analytics events and their properties
   CATEGORIES.md    all 41 departments and 1,187 subcategories; source for the category seed
-tests/             unit/, e2e/ (shared helpers in e2e/support/), dev-ui/ (the /dev/ui component tests, playwright.dev-ui.config.ts) and fixtures/ (stress content)
+tests/             unit/ (shared helpers in unit/support/), e2e/ (shared helpers in e2e/support/), dev-ui/ (the /dev/ui component tests, playwright.dev-ui.config.ts) and fixtures/ (stress content)
 ```
 
 ## Environment variables
@@ -167,7 +168,7 @@ These files in `.claude/rules/` load when you read or edit matching files. Follo
 | --- | --- | --- |
 | `legal.md` | every session | Owner's legal and safety checklist; its per-step review gate applies to every task |
 | `ui.md` | `src/app`, `src/components`, `src/emails`, `src/i18n`, `src/styles` | Look and feel, accessibility, performance budgets, SEO |
-| `database.md` | `supabase/`, `src/server/db` | Tables, keys, money columns, RLS, migrations |
+| `database.md` | `supabase/`, `src/server/db` | Tables, keys, money columns, encrypted columns, RLS, migrations |
 | `api.md` | `src/app/api` | URLs, errors, pagination, idempotency, webhooks |
 | `payments.md` | `src/server/payments`, webhooks, checkout | Money, ledger, charges and transfers, tax, Stripe |
 | `workers.md` | `workers/`, `edge/`, scan, storage, internal routes | Scanner isolation, upload safety, download tokens |
@@ -195,7 +196,7 @@ These files in `.claude/rules/` load when you read or edit matching files. Follo
 - Rate limits on every API route.
 - Scanners run isolated; their outbound requests go through an allowlist only.
 - Card data never touches our servers. Use Stripe Checkout or Elements.
-- Sensitive personal fields, tax details and stored third-party tokens are encrypted in the app with `src/server/crypto` before they reach the database (D-019, P1-13). Decrypt only in server code that needs the value; never log or send decrypted values to Sentry or analytics.
+- Sensitive personal fields, tax details and stored third-party tokens are encrypted in the app with `src/server/crypto` before they reach the database (D-019, P1-13, D-033). Decrypt only in server code that needs the value, inside `src/server` (lint enforces it); never log or send decrypted values to Sentry or analytics. `decryptField` returns a `SensitiveValue` that prints as `[redacted]`; call `reveal()` only where the plaintext is used, and never pass the revealed text to a log, an error, a tag or an event.
 - Use test keys only. Live keys are never in the repo or in this environment.
 
 ## Definition of done
