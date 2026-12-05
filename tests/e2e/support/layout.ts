@@ -529,6 +529,14 @@ async function measureLayout(options: MeasureOptions): Promise<Measured> {
     right: viewportRight,
     bottom: viewportHeight,
   };
+  // An open modal makes the rest of the page inert (React Aria hides
+  // everything outside the panel, the backdrop included), and the browser's
+  // hit test skips inert elements, so it would see through them to the
+  // body. Inert is lifted while asking and put back at once.
+  const inertElements = [...document.querySelectorAll("[inert]")].map(
+    (element) => [element, element.getAttribute("inert") ?? ""] as const,
+  );
+  for (const [element] of inertElements) element.removeAttribute("inert");
   const dialogPaint = layers.flatMap((dialog) =>
     dialog.kind !== "dialog"
       ? []
@@ -547,11 +555,22 @@ async function measureLayout(options: MeasureOptions): Promise<Measured> {
             {
               dialogId: dialog.id,
               layerId: layer.id,
-              dialogOnTop: hit !== null && dialog.element.contains(hit),
+              // Any dialog layer counts: a dialog's backdrop and its panel
+              // are separate layers, and the panel above the backdrop is
+              // still the dialog showing (src/components/ui/dialog.tsx).
+              dialogOnTop:
+                hit !== null &&
+                layers.some(
+                  (other) =>
+                    other.kind === "dialog" && other.element.contains(hit),
+                ),
             },
           ];
         }),
   );
+  for (const [element, value] of inertElements) {
+    element.setAttribute("inert", value);
+  }
 
   const scrollWidth = root.scrollWidth;
 
