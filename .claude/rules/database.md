@@ -13,6 +13,7 @@ paths:
 - Postgres enums for small fixed sets (status, risk level); lookup tables for anything admins edit (categories).
 - Every foreign key has an explicit `on delete` rule and an index.
 - Enable row-level security in the same migration that creates the table. Policy names: `<table>_<action>_<who>`, for example `listings_select_public`.
+- Sensitive fields (D-019, D-033) are `text` columns written only by `encryptField` from `src/server/crypto`, never by SQL or triggers. The ciphertext is bound to its table, column and row id, so the row's uuid is generated in server code before the insert, and copying a value to another row or column makes it unreadable: move data by decrypting and encrypting again. A field searched by exact match gets a separate `text` column with its `blindIndex` and an index on it; store NULL, not an index, for an empty value.
 - User content (listings, reviews) is soft-deleted with `deleted_at`. On account deletion, personal data is erased and purchase records are anonymized.
 - The ledger table is append-only: no updates or deletes, enforced by permissions.
 - Triggers only for `updated_at`, audit rows and aggregates such as ratings. Business logic lives in `src/server`.
