@@ -1,7 +1,9 @@
 # End-to-end tests against each Vercel preview deployment (P0-06a, D-021).
 # Idle until Vercel is connected to the repository (P0-02): Vercel then sends a
 # deployment_status event for every deployment, and this runs the e2e suite
-# against each successful non-production one.
+# against each successful non-production one. Vercel sends the event only while
+# the project's Settings > Git > "deployment_status Events" toggle is on; with
+# it off this workflow never starts, and nothing reports that it didn't.
 #
 # Forks: this job holds a secret and runs the deployed commit's code, and
 # Vercel deploys a pull request from a fork once someone authorizes it. The
